@@ -1,4 +1,4 @@
-const CACHE = 'loop-v93-pwa-1';
+const CACHE = 'loops-v94-carousel-1';
 const ASSETS = [
   './',
   './index.html',

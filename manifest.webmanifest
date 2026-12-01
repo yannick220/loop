@@ -1,7 +1,7 @@
 {
-  "name": "LOOP",
-  "short_name": "LOOP",
-  "description": "LOOP – jeu social de missions",
+  "name": "LOOPS",
+  "short_name": "LOOPS",
+  "description": "LOOPS – jeu social de missions",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
