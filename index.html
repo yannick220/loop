@@ -2575,7 +2575,7 @@ function focusVisibleIndex(index){
 function rearBackMarkup(p){
   return `<div class="cardBack"><i class="edgeMark"></i></div>`;
 }
-let entrance=null, cameraPitch=0, lastY=0, dragStartX=0, dragStartY=0, dragAxis=null, activePointer=null;
+let entrance=null, cameraPitch=12*Math.PI/180, lastY=0, dragStartX=0, dragStartY=0, dragAxis=null, activePointer=null;
 const LOOP_R=2.5, LOOP_FRONT=1.8, LOOP_BASE=.86, LOOP_POP=.42, LOOP_ARR=.30, LOOP_ARC=1.25, LOOP_PITCH_MAX=12*Math.PI/180;
 // ZUP's ten-slot geometry is fixed; a longer roster circulates through the same ring.
 function ringStep(n){return 2*Math.PI/Math.max(1,Math.min(10,n))}
@@ -2615,14 +2615,14 @@ function layoutCarousel(animate=true){
   const cw=cards[0].offsetWidth,ch=cards[0].offsetHeight,aspect=ch/cw;
   const R=ringRadius(),D=w/Math.max(1,window.innerHeight)<.72?14:12;
   const cp=Math.cos(cameraPitch),sp=Math.sin(cameraPitch);
-  const pitchLimit=LOOP_PITCH_MAX;
+  const pitchLimit=cameraPitch;
   // Same world-space geometry and pinhole projection as ZUP. Fit the camera's
   // image to the mission viewport, not by scaling cards independently of the ring.
   let f=Math.min(window.innerHeight/(2*Math.tan(Math.PI/10)),w*3.1);
   // Reserve enough height even at the maximum view elevation; maintain constant
   // focal length during vertical dragging to avoid an unwanted zoom.
   let minY=Infinity,maxY=-Infinity;
-  for(const p of [0,pitchLimit]){
+  for(const p of [pitchLimit]){
     const c=Math.cos(p),si=Math.sin(p);
     for(let i=0;i<96;i++){
       const a=i/96*2*Math.PI, pop=Math.pow(Math.max(0,Math.cos(a)),5);
@@ -2649,7 +2649,7 @@ function layoutCarousel(animate=true){
       top=Math.min(top,py);bottom=Math.max(bottom,py);
     }
   }
-  const centerY=Math.max(8-top,h-25-bottom)-h/2;
+  const centerY=-(top+bottom)/2;
   const projected=[];
   cards.forEach((card,i)=>{
     const a=ringAngle(i,n),onRing=n<=10||(a>=-Math.PI-1e-8&&a<Math.PI-1e-8),front=onRing?Math.max(0,Math.cos(a)):0,pop=front**5;
@@ -2697,21 +2697,34 @@ function layoutCarousel(animate=true){
 }
 
 function playCardEntrance(){
-  stopInertia();
+  stopInertia();cameraPitch=LOOP_PITCH_MAX;
   const n=visiblePeople().length;if(!n||matchMedia('(prefers-reduced-motion: reduce)').matches){rotation=targetRotation();layoutCarousel(false);return}
   const step=ringStep(n),arr=LOOP_ARR,speed=-step/arr,arc=LOOP_ARC;
   const vis=visiblePeople(),target=vis.findIndex(p=>p.status==='target');
-  const lastFront=Math.round(n-1+.6/arr-Math.PI/step);
+  const lastFront=Math.round(n-1+.6/arr-Math.PI/step)+3;
   const first=((Math.max(0,target)-lastFront)%n+n)%n;
   const initial=Math.PI-speed*arc-first*step;
   rotation=initial;entrance={t:0,first};carousel.classList.add('entering');layoutCarousel(false);
-  let last=performance.now(),v=speed,dest=null;
+  let last=performance.now(),dest=null,brakeStart=0,brakeDuration=0,brakeAngle=0;
+  const cruiseEnd=(n-1)*arr+arc+.6;
   function tick(now){
     if(!entrance)return;
     const dt=Math.min(.04,Math.max(0,(now-last)/1000));last=now;entrance.t+=dt;
-    if(entrance.t<(n-1)*arr+arc+.6){rotation=initial+speed*entrance.t;}
-    else {if(dest===null){dest=targetRotation();}v+=(dest-rotation)*55*dt;v*=Math.exp(-5.5*dt);rotation+=v*dt;}
-    if(dest!==null&&Math.abs(dest-rotation)<.003&&Math.abs(v)<.03){rotation=dest;stopInertia();layoutCarousel(false);return}
+    if(entrance.t<cruiseEnd){rotation=initial+speed*entrance.t;}
+    else {
+      if(dest===null){
+        brakeStart=cruiseEnd;brakeAngle=initial+speed*cruiseEnd;rotation=brakeAngle;
+        const period=n*step,base=-Math.max(0,target)*step;
+        dest=base+Math.floor((brakeAngle-base)/period)*period;
+        // Never reverse. If the target is too close to brake smoothly, keep
+        // going through the remaining roster before docking.
+        if(brakeAngle-dest<Math.abs(speed)*.32)dest-=period;
+        brakeDuration=2*(brakeAngle-dest)/Math.abs(speed);
+      }
+      const u=clampLoop((entrance.t-brakeStart)/brakeDuration,0,1);
+      rotation=brakeAngle+(dest-brakeAngle)*(2*u-u*u);
+      if(u>=1){rotation=dest;stopInertia();layoutCarousel(false);return}
+    }
     layoutCarousel(false);inertiaRaf=requestAnimationFrame(tick);
   }
   inertiaRaf=requestAnimationFrame(tick);
@@ -2747,7 +2760,7 @@ carousel.addEventListener('pointermove',e=>{
   dragTravel=Math.max(dragTravel,Math.abs(totalX)+Math.abs(totalY));
   if(!dragAxis&&dragTravel>7)dragAxis=Math.abs(totalY)>Math.abs(totalX)*1.15?'pitch':'spin';
   if(dragAxis==='pitch'){
-    cameraPitch=clampLoop(cameraPitch-dy*.0018,0,LOOP_PITCH_MAX);
+    cameraPitch=clampLoop(cameraPitch+dy*.0018,0,LOOP_PITCH_MAX);
     dragVelocity=0;
   }else if(dragAxis==='spin'){
     const step=ringStep(visiblePeople().length),delta=dx*step*4/Math.max(1,carousel.clientWidth);
