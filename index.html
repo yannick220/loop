@@ -2257,6 +2257,30 @@ body,.appShell,.viewport{
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 
 <style>.carousel.entering .cardContextAction{visibility:hidden!important}.carousel .cardLayer{transition:none!important}.carousel.entering .personCard{pointer-events:none!important}</style>
+<style id="loops-zup-projection">
+.missionScreen .stage,.missionScreen.browsing .stage,.missionScreen:not(.browsing) .stage{
+  display:flex!important;flex-direction:column!important;flex:0 0 auto!important;
+  height:clamp(290px,42dvh,350px)!important;min-height:0!important;max-height:none!important;
+  margin:0 -12px 4px!important;overflow:hidden!important;perspective:none!important;
+  transform:none!important;touch-action:pan-y!important;
+}
+.missionScreen .stage .loopTopline{
+  position:relative!important;left:auto!important;right:auto!important;top:auto!important;
+  flex:0 0 auto!important;min-height:35px;padding:4px 18px 2px;box-sizing:border-box;
+}
+.missionScreen .stage .carousel{
+  position:relative!important;inset:auto!important;flex:1 1 0!important;min-height:0!important;
+  width:100%;overflow:hidden!important;touch-action:none!important;perspective:none!important;
+  transform-style:flat!important;
+}
+.missionScreen .stage .personCard{
+  top:50%!important;transform-origin:50% 50%!important;
+  opacity:var(--loop-opacity,1)!important;filter:var(--loop-light,none)!important;
+  touch-action:none!important;
+}
+.missionScreen .stage .carousel.entering .personCard{pointer-events:none!important}
+.missionScreen .stage .carousel.entering .cardContextAction{visibility:hidden!important}
+</style>
 </head>
 <body>
 <div class="appShell" id="app">
@@ -2550,7 +2574,10 @@ function focusVisibleIndex(index){
 function rearBackMarkup(p){
   return `<div class="cardBack"><i class="edgeMark"></i></div>`;
 }
-let entrance=null;
+let entrance=null, cameraPitch=0, lastY=0, dragStartX=0, dragStartY=0, dragAxis=null, activePointer=null;
+const LOOP_R=2.5, LOOP_FRONT=1.8, LOOP_BASE=.86, LOOP_POP=.42, LOOP_ARR=.30, LOOP_ARC=1.25, LOOP_PITCH_MAX=12*Math.PI/180;
+function ringRadius(n){return n>10?LOOP_R*Math.sin(Math.PI/10)/Math.sin(Math.PI/n):LOOP_R;}
+function clampLoop(v,a,b){return Math.max(a,Math.min(b,v));}
 function rebuildCarousel(){
   stopInertia();
   const l=loops[selectedLoop],vis=visiblePeople(l),st=loopStats(l);
@@ -2577,85 +2604,102 @@ function rebuildCarousel(){
 }
 function updateOrbitSize(){}
 function layoutCarousel(animate=true){
-  const l=loops[selectedLoop],vis=visiblePeople(l),n=vis.length;if(!n)return;
+  const n=visiblePeople().length;if(!n)return;
   const cards=[...carousel.querySelectorAll('.personCard')];
   if(cards.length!==n){rebuildCarousel();return}
-
-  const w=stage.clientWidth,h=stage.clientHeight;
-  const unit=Math.min(w*.18,h*.19);
-  const rx=2.5*unit;
-  const ry=0;
-  const frontY=h*.455;
-
-  const projected=[];
-  cards.forEach((c,i)=>{
-    const angle=(i/n)*Math.PI*2+rotation;
-    const depth=Math.cos(angle),side=Math.sin(angle),d=(depth+1)/2;
-    const pop=Math.pow(Math.max(0,depth),5);
-    let wx=2.5*side,wy=0,wz=2.5*depth+1.8*pop,yaw=angle,base=.86+.42*pop,fade=1;
-    if(entrance){
-      const tt=entrance.t-i*entrance.arr;
-      const p=Math.max(0,Math.min(1,tt/1.25));
-      fade=Math.min(1,p*3);
-      if(p<1){
-        const e=Math.pow(p,1.4),mt=1-e,b0=mt**3,b1=3*mt*mt*e,b2=3*mt*e*e,b3=e**3;
-        const bx=-11*b0-5*b1-3*b2,by=5.5*b0+3.5*b1,bz=7*b0+4*b1-2.5*b2-2.5*b3;
-        const c0=Math.max(0,(p-.7)/.3),bw=c0*c0*(3-2*c0);
-        const radial=Math.PI+Math.atan2(Math.sin(angle-Math.PI),Math.cos(angle-Math.PI));
-        wx=bx+(wx-bx)*bw;wy=by*(1-bw);wz=bz+(wz-bz)*bw;
-        yaw=Math.PI*e+(radial-Math.PI*e)*bw;
-        base=.86*(.62+.38*e)+(base-.86*(.62+.38*e))*bw;
+  const w=carousel.clientWidth,h=carousel.clientHeight;if(!w||!h)return;
+  const cw=cards[0].offsetWidth,ch=cards[0].offsetHeight,aspect=ch/cw;
+  const R=ringRadius(n),D=(w/Math.max(1,window.innerHeight)<.72?14:12)+(R-LOOP_R);
+  const cp=Math.cos(cameraPitch),sp=Math.sin(cameraPitch);
+  const pitchLimit=LOOP_PITCH_MAX;
+  // Same world-space geometry and pinhole projection as ZUP. Fit the camera's
+  // image to the mission viewport, not by scaling cards independently of the ring.
+  let f=Math.min(window.innerHeight/(2*Math.tan(Math.PI/10)),w*3.1);
+  // Reserve enough height even at the maximum view elevation; maintain constant
+  // focal length during vertical dragging to avoid an unwanted zoom.
+  let minY=Infinity,maxY=-Infinity;
+  for(const p of [0,pitchLimit]){
+    const c=Math.cos(p),si=Math.sin(p);
+    for(let i=0;i<96;i++){
+      const a=i/96*2*Math.PI, pop=Math.pow(Math.max(0,Math.cos(a)),5);
+      const x=R*Math.sin(a),z=R*Math.cos(a)+LOOP_FRONT*pop,sc=LOOP_BASE+LOOP_POP*pop;
+      for(const u of [-.5,.5])for(const v of [-.5,.5]){
+        const zz=z-u*sc*Math.sin(a),yy=-v*sc*aspect;
+        const q=D-yy*si-zz*c;
+        const y=(-yy*c+zz*si)/q;
+        minY=Math.min(minY,y);maxY=Math.max(maxY,y);
       }
     }
-    const rear=Math.cos(yaw)<0;
-    const perspective=12/(12-wz);
-    const x=wx*unit*perspective,y=frontY-wy*unit*perspective;
-    const scale=base*.64*perspective;
-    const opacity=fade*(.65+.35*d);
-    projected.push({c,depth:wz,side,d,x,y,scale,opacity,rear,yaw,fade});
+  }
+  // The card action sits just beyond the face. Keep it inside the scene.
+  f=Math.min(f,Math.max(1,h-36)/Math.max(.01,maxY-minY));
+  // At every elevation, fit the *steady* ring below the counts and anchor
+  // its lowest edge near the next controls. Entrance poses are clipped here.
+  let bottom=-Infinity,top=Infinity;
+  for(let i=0;i<96;i++){
+    const a=i/96*2*Math.PI,pop=Math.pow(Math.max(0,Math.cos(a)),5);
+    const z=R*Math.cos(a)+LOOP_FRONT*pop,sc=LOOP_BASE+LOOP_POP*pop;
+    for(const u of [-.5,.5])for(const v of [-.5,.5]){
+      const zz=z-u*sc*Math.sin(a),yy=-v*sc*aspect,q=D-yy*sp-zz*cp;
+      const py=f*(-yy*cp+zz*sp)/q;
+      top=Math.min(top,py);bottom=Math.max(bottom,py);
+    }
+  }
+  const centerY=Math.max(8-top,h-25-bottom)-h/2;
+  const projected=[];
+  cards.forEach((card,i)=>{
+    const a=i/n*2*Math.PI+rotation,front=Math.max(0,Math.cos(a)),pop=front**5;
+    let wx=R*Math.sin(a),wy=0,wz=R*Math.cos(a)+LOOP_FRONT*pop,yaw=a,base=LOOP_BASE+LOOP_POP*pop,fade=1;
+    if(entrance){
+      const tt=entrance.t-i*LOOP_ARR,p=clampLoop(tt/LOOP_ARC,0,1);
+      fade=Math.min(1,p*3);
+      if(p<1){
+        const e=p**1.4,mt=1-e,b0=mt**3,b1=3*mt*mt*e,b2=3*mt*e*e,b3=e**3;
+        const bx=-11*b0-5*b1-3*b2,by=5.5*b0+3.5*b1,bz=7*b0+4*b1-R*b2-R*b3;
+        const c0=clampLoop((p-.7)/.3,0,1),bw=c0*c0*(3-2*c0);
+        const radial=Math.PI+Math.atan2(Math.sin(a-Math.PI),Math.cos(a-Math.PI));
+        wx=bx+(wx-bx)*bw;wy=by*(1-bw);wz=bz+(wz-bz)*bw;
+        yaw=Math.PI*e+(radial-Math.PI*e)*bw;
+        const bs=LOOP_BASE*(.62+.38*e);base=bs+(base-bs)*bw;
+      }
+    }
+    const rear=-wx*Math.sin(yaw)+(D*cp-wz)*Math.cos(yaw)<0;
+    const faceYaw=yaw+(rear?Math.PI:0),cy=Math.cos(faceYaw),sy=Math.sin(faceYaw);
+    const q=D-wy*sp-wz*cp,k=base/cw,yd=-wy*cp+wz*sp;
+    const qx=k*sy*cp,qy=k*sp;
+    const m=[f*k*cy/q,(-f*k*sy*sp+centerY*qx)/q,0,qx/q,
+             0,(f*k*cp+centerY*qy)/q,0,qy/q,
+             0,0,1,0,
+             f*wx/q,f*yd/q+centerY,0,1];
+    projected.push({card,depth:q,fade,rear,m,front});
   });
-
-  /* ordre de profondeur explicite : le navigateur ne doit jamais décider seul
-     quelle carte passe devant une autre. */
-  projected.sort((a,b)=>a.depth-b.depth).forEach((p,order)=>{
-    p.c.style.zIndex=String(100+order);
-  });
-
-  projected.forEach(p=>{
-    const c=p.c;
+  projected.sort((a,b)=>b.depth-a.depth).forEach((p,order)=>{
+    const c=p.card;
+    c.style.zIndex=String(100+order);
     c.classList.toggle('farside',p.rear);
     c.classList.toggle('frontside',!p.rear);
-    c.style.transition=animate
-      ? 'transform .34s cubic-bezier(.16,.84,.22,1),opacity .28s ease,filter .28s ease'
-      : 'none';
-    const faceYaw=p.yaw+(p.rear?Math.PI:0);
-    c.style.transform=`translate3d(${p.x}px,${p.y-frontY}px,0) scale(${p.scale}) perspective(850px) rotateY(${faceYaw}rad)`;
+    c.style.transition='none';
+    c.style.transform='matrix3d('+p.m.map(v=>v.toFixed(7)).join(',')+')';
     c.style.visibility=p.fade===0?'hidden':'visible';
-    c.style.opacity=p.opacity;
-    c.style.filter=`brightness(${(.55+.45*Math.pow(p.d,2)).toFixed(3)}) saturate(${(.72+.28*p.d).toFixed(3)})`;
-
+    c.style.setProperty('--loop-opacity',String(p.fade*(.78+.22*p.front)));
+    c.style.setProperty('--loop-light','brightness('+(.68+.32*p.front).toFixed(3)+') saturate('+(.85+.15*p.front).toFixed(3)+')');
     const front=c.querySelector('.frontLayer'),rear=c.querySelector('.rearLayer');
-    if(front&&rear){
-      if(p.rear){front.style.opacity='0';rear.style.opacity='1'}
-      else{front.style.opacity='1';rear.style.opacity='0'}
-    }
+    if(front&&rear){front.style.opacity=p.rear?'0':'1';rear.style.opacity=p.rear?'1':'0'}
   });
-
-  // One layout per frame; no additional transition callback.
   updateContextAction(!entrance&&!(dragging||inertiaRaf));
 }
 
 function playCardEntrance(){
   stopInertia();
   const n=visiblePeople().length;if(!n||matchMedia('(prefers-reduced-motion: reduce)').matches){rotation=targetRotation();layoutCarousel(false);return}
-  const step=2*Math.PI/n,arr=Math.min(.30,2.4/n),speed=-step/arr,arc=1.25;
+  const step=2*Math.PI/n,arr=LOOP_ARR,speed=-step/arr,arc=LOOP_ARC;
   const initial=Math.PI-speed*arc;
-  rotation=initial;entrance={t:0,arr};carousel.classList.add('entering');layoutCarousel(false);
+  rotation=initial;entrance={t:0};carousel.classList.add('entering');layoutCarousel(false);
   let last=performance.now(),v=speed,dest=null;
   function tick(now){
     if(!entrance)return;
     const dt=Math.min(.04,Math.max(0,(now-last)/1000));last=now;entrance.t+=dt;
-    if(entrance.t<(n-1)*arr+arc+.6){rotation+=speed*dt;}
+    if(entrance.t<(n-1)*arr+arc+.6){rotation=initial+speed*entrance.t;}
     else {if(dest===null){dest=targetRotation();}v+=(dest-rotation)*55*dt;v*=Math.exp(-5.5*dt);rotation+=v*dt;}
     if(dest!==null&&Math.abs(dest-rotation)<.003&&Math.abs(v)<.03){rotation=dest;stopInertia();layoutCarousel(false);return}
     layoutCarousel(false);inertiaRaf=requestAnimationFrame(tick);
@@ -2678,22 +2722,30 @@ function scheduleCarousel(){
   layoutRaf=requestAnimationFrame(()=>{layoutRaf=0;layoutCarousel(false)});
 }
 function stopInertia(){if(inertiaRaf){cancelAnimationFrame(inertiaRaf);inertiaRaf=0}entrance=null;carousel.classList.remove('entering')}
-stage.addEventListener('pointerdown',e=>{
-  if(entrance){stopInertia();layoutCarousel(false)}
-  if(e.target.closest('.viewToggle')||e.target.closest('.cardContextAction'))return;
-  stopInertia();dragging=true;updateContextAction(false);dragTravel=0;lastX=e.clientX;lastMoveT=performance.now();dragVelocity=0;
-  carousel.classList.add('dragging');e.target.setPointerCapture?.(e.pointerId)
+carousel.addEventListener('pointerdown',e=>{
+  if(e.target.closest('.cardContextAction')||activePointer!==null||e.button>0)return;
+  if(entrance)return;
+  stopInertia();dragging=true;activePointer=e.pointerId;dragAxis=null;
+  dragTravel=0;lastX=dragStartX=e.clientX;lastY=dragStartY=e.clientY;lastMoveT=performance.now();dragVelocity=0;
+  updateContextAction(false);carousel.classList.add('dragging');
+  try{e.target.setPointerCapture?.(e.pointerId)}catch{}
 });
-stage.addEventListener('pointermove',e=>{
-  if(!dragging)return;
-  const now=performance.now(),dx=e.clientX-lastX,dt=Math.max(8,now-lastMoveT);
-  dragTravel+=Math.abs(dx);
-  const step=2*Math.PI/Math.max(1,visiblePeople().length);
-  const delta=dx*step*4/Math.max(1,stage.clientWidth);rotation+=delta;
-  const instant=delta/dt*1000;
-  dragVelocity=dragVelocity*.6+instant*.4;
-  lastX=e.clientX;lastMoveT=now;scheduleCarousel();
+carousel.addEventListener('pointermove',e=>{
+  if(!dragging||e.pointerId!==activePointer)return;
+  const now=performance.now(),dx=e.clientX-lastX,dy=e.clientY-lastY,dt=Math.max(8,now-lastMoveT);
+  const totalX=e.clientX-dragStartX,totalY=e.clientY-dragStartY;
+  dragTravel=Math.max(dragTravel,Math.abs(totalX)+Math.abs(totalY));
+  if(!dragAxis&&dragTravel>7)dragAxis=Math.abs(totalY)>Math.abs(totalX)*1.15?'pitch':'spin';
+  if(dragAxis==='pitch'){
+    cameraPitch=clampLoop(cameraPitch-dy*.0018,0,LOOP_PITCH_MAX);
+    dragVelocity=0;
+  }else if(dragAxis==='spin'){
+    const step=2*Math.PI/Math.max(1,visiblePeople().length),delta=dx*step*4/Math.max(1,carousel.clientWidth);
+    rotation+=delta;dragVelocity=dragVelocity*.6+(delta/dt*1000)*.4;
+  }
+  lastX=e.clientX;lastY=e.clientY;lastMoveT=now;scheduleCarousel();
 });
+
 function nearestVisibleIndex(){
   const vis=visiblePeople(),n=vis.length;if(!n)return 0;
   let best=0,bestDist=Infinity;
@@ -2724,13 +2776,20 @@ function startInertia(){
   if(!matchMedia('(prefers-reduced-motion: reduce)').matches&&Math.abs(v)>step*.45) inertiaRaf=requestAnimationFrame(glide);
   else snapToNearestCard(240);
 }
-function endStageDrag(){
-  if(!dragging)return;dragging=false;carousel.classList.remove('dragging');
-  suppressCardClick=dragTravel>8;setTimeout(()=>{suppressCardClick=false},70);
-  if(dragTravel>8)startInertia();else {stopInertia();snapToNearestCard(240)};updateContextAction(false)
+function endStageDrag(e){
+  if(!dragging||e.pointerId!==activePointer)return;
+  dragging=false;activePointer=null;carousel.classList.remove('dragging');
+  suppressCardClick=dragTravel>7||e.type==='pointercancel';
+  setTimeout(()=>{suppressCardClick=false},90);
+  const axis=dragAxis;dragAxis=null;
+  if(axis==='spin'&&e.type!=='pointercancel')startInertia();
+  else if(axis==='pitch'){dragVelocity=0;layoutCarousel(false);updateContextAction(true)}
+  else {stopInertia();layoutCarousel(false);updateContextAction(true)}
 }
-stage.addEventListener('pointerup',endStageDrag);stage.addEventListener('pointercancel',endStageDrag);
+carousel.addEventListener('pointerup',endStageDrag);carousel.addEventListener('pointercancel',endStageDrag);
+carousel.addEventListener('lostpointercapture',endStageDrag);
 window.addEventListener('resize',()=>layoutCarousel(false));
+if(typeof ResizeObserver!=='undefined')new ResizeObserver(()=>scheduleCarousel()).observe(carousel);
 renderLoopStrip();updateCreditsUI();setTimeout(()=>{rotation=targetRotation();rebuildCarousel();if(screenIds[current]==='missions')playCardEntrance()},90);
 
 // V28: title blur follows vertical scrolling on the Missions screen.
