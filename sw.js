@@ -1,4 +1,4 @@
-const CACHE = 'loops-v98-forward-docking-1';
+const CACHE = 'loops-v99-full-roster-1';
 const ASSETS = [
   './',
   './index.html',
