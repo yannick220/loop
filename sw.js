@@ -1,4 +1,4 @@
-const CACHE = 'loops-v100-fast-entrance-1';
+const CACHE = 'loops-v101-fast-entrance-1';
 const ASSETS = [
   './',
   './index.html',

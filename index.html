@@ -2709,7 +2709,7 @@ function playCardEntrance(){
   const cruiseEnd=(n-1)*arr+arc+.6;
   function tick(now){
     if(!entrance)return;
-    const dt=Math.min(.04,Math.max(0,(now-last)/1000));last=now;entrance.t+=dt*2.0;
+    const dt=Math.min(.04,Math.max(0,(now-last)/1000));last=now;entrance.t+=dt*4.0;
     if(entrance.t<cruiseEnd){rotation=initial+speed*entrance.t;}
     else {
       if(dest===null){
