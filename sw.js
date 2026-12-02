@@ -1,4 +1,4 @@
-const CACHE = 'loops-v96-projection-1';
+const CACHE = 'loops-v97-zup-fixed-ring-1';
 const ASSETS = [
   './',
   './index.html',

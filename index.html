@@ -2280,6 +2280,7 @@ body,.appShell,.viewport{
 }
 .missionScreen .stage .carousel.entering .personCard{pointer-events:none!important}
 .missionScreen .stage .carousel.entering .cardContextAction{visibility:hidden!important}
+ .missionScreen .carousel .personCard.ringHidden,.missionScreen .carousel .personCard.ringHidden *{visibility:hidden!important;pointer-events:none!important}
 </style>
 </head>
 <body>
@@ -2503,11 +2504,11 @@ function targetPerson(l=loops[selectedLoop]){return l.people.find(p=>p.status===
 function targetOriginalIndex(l=loops[selectedLoop]){return l.people.findIndex(p=>p.status==='target')}
 function visiblePeople(l=loops[selectedLoop]){return viewMode==='history'?l.people:activePeople(l)}
 function visibleIndexForOriginal(originalIndex,l=loops[selectedLoop]){const vis=visiblePeople(l),id=l.people[originalIndex]?.id;return vis.findIndex(p=>p.id===id)}
-function rotationForVisibleIndex(index,n){const base=-(index/n)*Math.PI*2,tau=Math.PI*2;return base+Math.round((rotation-base)/tau)*tau}
+function rotationForVisibleIndex(index,n){const step=ringStep(n),base=-index*step,period=n*step;return base+Math.round((rotation-base)/period)*period}
 function targetRotation(l=loops[selectedLoop]){const oi=targetOriginalIndex(l),vi=visibleIndexForOriginal(oi,l),vis=visiblePeople(l);return vi<0?rotation:rotationForVisibleIndex(vi,vis.length)}
 function resetToTarget(){rotation=targetRotation();layoutCarousel(true)}
 function normalizedDistance(a,b){const tau=Math.PI*2;let d=(a-b)%tau;if(d>Math.PI)d-=tau;if(d<-Math.PI)d+=tau;return Math.abs(d)}
-function isBrowsingAway(){return normalizedDistance(rotation,targetRotation())>.16}
+function isBrowsingAway(){return Math.abs(rotation-targetRotation())>.16}
 function updateContextAction(settled=!(dragging||inertiaRaf)){
   const browsing=isBrowsingAway();
   missionScreen.classList.toggle('browsing',browsing);
@@ -2517,7 +2518,7 @@ function updateContextAction(settled=!(dragging||inertiaRaf)){
   const vis=visiblePeople(),n=vis.length;if(!n)return;
   let bestIndex=0,bestDepth=-Infinity;
   for(let i=0;i<n;i++){
-    const depth=Math.cos((i/n)*Math.PI*2+rotation);
+    const a=ringAngle(i,n);const depth=Math.abs(a)>Math.PI?-Infinity:Math.cos(a);
     if(depth>bestDepth){bestDepth=depth;bestIndex=i;}
   }
   const front=cards.find(c=>Number(c.dataset.visibleIndex)===bestIndex);
@@ -2576,7 +2577,10 @@ function rearBackMarkup(p){
 }
 let entrance=null, cameraPitch=0, lastY=0, dragStartX=0, dragStartY=0, dragAxis=null, activePointer=null;
 const LOOP_R=2.5, LOOP_FRONT=1.8, LOOP_BASE=.86, LOOP_POP=.42, LOOP_ARR=.30, LOOP_ARC=1.25, LOOP_PITCH_MAX=12*Math.PI/180;
-function ringRadius(n){return n>10?LOOP_R*Math.sin(Math.PI/10)/Math.sin(Math.PI/n):LOOP_R;}
+// ZUP's ten-slot geometry is fixed; a longer roster circulates through the same ring.
+function ringStep(n){return 2*Math.PI/Math.max(1,Math.min(10,n))}
+function ringAngle(index,n){const step=ringStep(n),period=n*step,a=index*step+rotation;return ((a+period/2)%period+period)%period-period/2;}
+function ringRadius(){return LOOP_R}
 function clampLoop(v,a,b){return Math.max(a,Math.min(b,v));}
 function rebuildCarousel(){
   stopInertia();
@@ -2609,7 +2613,7 @@ function layoutCarousel(animate=true){
   if(cards.length!==n){rebuildCarousel();return}
   const w=carousel.clientWidth,h=carousel.clientHeight;if(!w||!h)return;
   const cw=cards[0].offsetWidth,ch=cards[0].offsetHeight,aspect=ch/cw;
-  const R=ringRadius(n),D=(w/Math.max(1,window.innerHeight)<.72?14:12)+(R-LOOP_R);
+  const R=ringRadius(),D=w/Math.max(1,window.innerHeight)<.72?14:12;
   const cp=Math.cos(cameraPitch),sp=Math.sin(cameraPitch);
   const pitchLimit=LOOP_PITCH_MAX;
   // Same world-space geometry and pinhole projection as ZUP. Fit the camera's
@@ -2648,11 +2652,11 @@ function layoutCarousel(animate=true){
   const centerY=Math.max(8-top,h-25-bottom)-h/2;
   const projected=[];
   cards.forEach((card,i)=>{
-    const a=i/n*2*Math.PI+rotation,front=Math.max(0,Math.cos(a)),pop=front**5;
-    let wx=R*Math.sin(a),wy=0,wz=R*Math.cos(a)+LOOP_FRONT*pop,yaw=a,base=LOOP_BASE+LOOP_POP*pop,fade=1;
+    const a=ringAngle(i,n),onRing=n<=10||(a>=-Math.PI-1e-8&&a<Math.PI-1e-8),front=onRing?Math.max(0,Math.cos(a)):0,pop=front**5;
+    let wx=R*Math.sin(a),wy=0,wz=R*Math.cos(a)+LOOP_FRONT*pop,yaw=a,base=LOOP_BASE+LOOP_POP*pop,fade=onRing?1:0;
     if(entrance){
-      const tt=entrance.t-i*LOOP_ARR,p=clampLoop(tt/LOOP_ARC,0,1);
-      fade=Math.min(1,p*3);
+      const order=(i-entrance.first+n)%n,tt=entrance.t-order*LOOP_ARR,p=clampLoop(tt/LOOP_ARC,0,1);
+      fade=p<1?Math.min(1,p*3):onRing?1:0;
       if(p<1){
         const e=p**1.4,mt=1-e,b0=mt**3,b1=3*mt*mt*e,b2=3*mt*e*e,b3=e**3;
         const bx=-11*b0-5*b1-3*b2,by=5.5*b0+3.5*b1,bz=7*b0+4*b1-R*b2-R*b3;
@@ -2663,6 +2667,7 @@ function layoutCarousel(animate=true){
         const bs=LOOP_BASE*(.62+.38*e);base=bs+(base-bs)*bw;
       }
     }
+    if(!fade){projected.push({card,depth:Infinity,fade:0});return}
     const rear=-wx*Math.sin(yaw)+(D*cp-wz)*Math.cos(yaw)<0;
     const faceYaw=yaw+(rear?Math.PI:0),cy=Math.cos(faceYaw),sy=Math.sin(faceYaw);
     const q=D-wy*sp-wz*cp,k=base/cw,yd=-wy*cp+wz*sp;
@@ -2675,13 +2680,15 @@ function layoutCarousel(animate=true){
   });
   projected.sort((a,b)=>b.depth-a.depth).forEach((p,order)=>{
     const c=p.card;
+    c.classList.toggle('ringHidden',p.fade===0);
+    if(p.fade===0){c.style.visibility='hidden';c.style.setProperty('--loop-opacity','0');return}
     c.style.zIndex=String(100+order);
     c.classList.toggle('farside',p.rear);
     c.classList.toggle('frontside',!p.rear);
     c.style.transition='none';
     c.style.transform='matrix3d('+p.m.map(v=>v.toFixed(7)).join(',')+')';
     c.style.visibility=p.fade===0?'hidden':'visible';
-    c.style.setProperty('--loop-opacity',String(p.fade*(.78+.22*p.front)));
+    c.style.setProperty('--loop-opacity',String(p.fade));
     c.style.setProperty('--loop-light','brightness('+(.68+.32*p.front).toFixed(3)+') saturate('+(.85+.15*p.front).toFixed(3)+')');
     const front=c.querySelector('.frontLayer'),rear=c.querySelector('.rearLayer');
     if(front&&rear){front.style.opacity=p.rear?'0':'1';rear.style.opacity=p.rear?'1':'0'}
@@ -2692,9 +2699,12 @@ function layoutCarousel(animate=true){
 function playCardEntrance(){
   stopInertia();
   const n=visiblePeople().length;if(!n||matchMedia('(prefers-reduced-motion: reduce)').matches){rotation=targetRotation();layoutCarousel(false);return}
-  const step=2*Math.PI/n,arr=LOOP_ARR,speed=-step/arr,arc=LOOP_ARC;
-  const initial=Math.PI-speed*arc;
-  rotation=initial;entrance={t:0};carousel.classList.add('entering');layoutCarousel(false);
+  const step=ringStep(n),arr=LOOP_ARR,speed=-step/arr,arc=LOOP_ARC;
+  const vis=visiblePeople(),target=vis.findIndex(p=>p.status==='target');
+  const lastFront=Math.round(n-1+.6/arr-Math.PI/step);
+  const first=((Math.max(0,target)-lastFront)%n+n)%n;
+  const initial=Math.PI-speed*arc-first*step;
+  rotation=initial;entrance={t:0,first};carousel.classList.add('entering');layoutCarousel(false);
   let last=performance.now(),v=speed,dest=null;
   function tick(now){
     if(!entrance)return;
@@ -2713,7 +2723,7 @@ viewToggle.querySelectorAll('button').forEach(btn=>btn.onclick=()=>{
   viewToggle.querySelectorAll('button').forEach(b=>b.classList.toggle('active',b.dataset.mode===viewMode));
   const l=loops[selectedLoop],oi=l.people.findIndex(p=>p.id===previousTarget);
   const vis=visiblePeople(l),vi=visibleIndexForOriginal(oi,l);
-  rotation=vi<0?0:-(vi/vis.length)*Math.PI*2;
+  rotation=vi<0?0:-vi*ringStep(vis.length);
   rebuildCarousel();
   carousel.animate([{filter:'brightness(1.18)'},{filter:'brightness(1)'}],{duration:360,easing:'ease-out'});
 });
@@ -2740,7 +2750,7 @@ carousel.addEventListener('pointermove',e=>{
     cameraPitch=clampLoop(cameraPitch-dy*.0018,0,LOOP_PITCH_MAX);
     dragVelocity=0;
   }else if(dragAxis==='spin'){
-    const step=2*Math.PI/Math.max(1,visiblePeople().length),delta=dx*step*4/Math.max(1,carousel.clientWidth);
+    const step=ringStep(visiblePeople().length),delta=dx*step*4/Math.max(1,carousel.clientWidth);
     rotation+=delta;dragVelocity=dragVelocity*.6+(delta/dt*1000)*.4;
   }
   lastX=e.clientX;lastY=e.clientY;lastMoveT=now;scheduleCarousel();
@@ -2763,7 +2773,7 @@ function snapToNearestCard(duration=260){
 }
 function startInertia(){
   stopInertia();
-  const step=2*Math.PI/Math.max(1,visiblePeople().length);
+  const step=ringStep(visiblePeople().length);
   let v=performance.now()-lastMoveT>100?0:Math.max(-step*20,Math.min(step*20,dragVelocity));
   let last=performance.now();
   function glide(now){
