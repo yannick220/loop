@@ -1,4 +1,4 @@
-const CACHE = 'loops-v103-montserrat-alternates-1';
+const CACHE = 'loops-v104-network-first';
 const ASSETS = [
   './',
   './index.html',
@@ -10,28 +10,54 @@ const ASSETS = [
 ];
 
 self.addEventListener('install', event => {
-  event.waitUntil(caches.open(CACHE).then(cache => cache.addAll(ASSETS)));
-  self.skipWaiting();
+  event.waitUntil((async () => {
+    const cache = await caches.open(CACHE);
+    await cache.addAll(ASSETS.map(url => new Request(url, { cache: 'reload' })));
+    await self.skipWaiting();
+  })());
 });
 
 self.addEventListener('activate', event => {
-  event.waitUntil(
-    caches.keys().then(keys => Promise.all(
-      keys.filter(key => key !== CACHE).map(key => caches.delete(key))
-    ))
-  );
-  self.clients.claim();
+  event.waitUntil((async () => {
+    const keys = await caches.keys();
+    await Promise.all(keys.filter(key => key.startsWith('loops-') && key !== CACHE).map(key => caches.delete(key)));
+    await self.clients.claim();
+  })());
 });
 
+async function remember(cache, request, response) {
+  if (response.ok || response.type === 'opaque') {
+    try { await cache.put(request, response.clone()); } catch (_) {}
+  }
+  return response;
+}
+
 self.addEventListener('fetch', event => {
-  if (event.request.method !== 'GET') return;
-  event.respondWith(
-    caches.match(event.request).then(cached =>
-      cached || fetch(event.request).then(response => {
-        const copy = response.clone();
-        caches.open(CACHE).then(cache => cache.put(event.request, copy));
-        return response;
-      }).catch(() => caches.match('./index.html'))
-    )
-  );
+  const request = event.request;
+  if (request.method !== 'GET') return;
+  event.respondWith((async () => {
+    const cache = await caches.open(CACHE);
+
+    // Online launches and refreshes always check for the latest published HTML.
+    // The local app shell remains available when the device is offline.
+    if (request.mode === 'navigate') {
+      try {
+        const response = await fetch(request, { cache: 'no-cache' });
+        if (response.ok) return await remember(cache, request, response);
+        if (response.status < 500) return response;
+      } catch (_) {}
+      return (await cache.match(request)) ||
+             (await cache.match('./index.html')) ||
+             Response.error();
+    }
+
+    // Versioned cache for images, stylesheets and font files.
+    const cached = await cache.match(request);
+    if (cached) return cached;
+    try {
+      return await remember(cache, request, await fetch(request));
+    } catch (_) {
+      return Response.error();
+    }
+  })());
 });
