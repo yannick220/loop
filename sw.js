@@ -1,4 +1,4 @@
-const CACHE = 'loops-v102-fredoka-1';
+const CACHE = 'loops-v103-montserrat-alternates-1';
 const ASSETS = [
   './',
   './index.html',
