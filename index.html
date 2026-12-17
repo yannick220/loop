@@ -3153,13 +3153,13 @@ function animateRotationTo(dest,duration=420){
   cancelAnimationFrame(inertiaRaf);inertiaRaf=0;updateContextAction(false);
   if(matchMedia('(prefers-reduced-motion: reduce)').matches){rotation=dest;layoutCarousel(false);updateContextAction(true);return}
   const start=rotation,delta=dest-start,t0=performance.now();
-  const ease=duration<300?(t=>1-Math.pow(1-t,4)):(t=>{const c=1.25,u=t-1;return 1+(c+1)*u*u*u+c*u*u});
+  const ease=t=>1-Math.pow(1-t,duration<300?3:4);
   function tick(now){
     const t=Math.min(1,(now-t0)/duration);
     rotation=start+delta*ease(t);
     layoutCarousel(false);
     if(t<1) inertiaRaf=requestAnimationFrame(tick);
-    else {rotation=dest;inertiaRaf=0;layoutCarousel(false);updateContextAction(true)}
+    else {rotation=dest;inertiaRaf=0;layoutCarousel(false);updateContextAction(true);landPulse()}
   }
   inertiaRaf=requestAnimationFrame(tick);
 }
@@ -3315,11 +3315,11 @@ function playCardEntrance(){
         // Never reverse. If the target is too close to brake smoothly, keep
         // going through the remaining roster before docking.
         if(brakeAngle-dest<Math.abs(speed)*.32)dest-=period;
-        brakeDuration=2*(brakeAngle-dest)/Math.abs(speed);
+        brakeDuration=3.4*(brakeAngle-dest)/Math.abs(speed);
       }
       const u=clampLoop((entrance.t-brakeStart)/brakeDuration,0,1);
-      rotation=brakeAngle+(dest-brakeAngle)*(2*u-u*u);
-      if(u>=1){rotation=dest;stopInertia();layoutCarousel(false);return}
+      rotation=brakeAngle+(dest-brakeAngle)*(1-Math.pow(1-u,3.4));
+      if(u>=1){rotation=dest;stopInertia();layoutCarousel(false);updateContextAction(true);landPulse();return}
     }
     layoutCarousel(false);inertiaRaf=requestAnimationFrame(tick);
   }
@@ -3344,7 +3344,7 @@ function stopInertia(){if(inertiaRaf){cancelAnimationFrame(inertiaRaf);inertiaRa
 carousel.addEventListener('pointerdown',e=>{
   if(e.target.closest('.cardContextAction')||activePointer!==null||e.button>0)return;
   if(entrance)return;
-  stopInertia();dragging=true;activePointer=e.pointerId;dragAxis=null;
+  stopInertia();window.__dragStartRot=rotation;dragging=true;activePointer=e.pointerId;dragAxis=null;
   dragTravel=0;lastX=dragStartX=e.clientX;lastY=dragStartY=e.clientY;lastMoveT=performance.now();dragVelocity=0;
   updateContextAction(false);carousel.classList.add('dragging');
   try{e.target.setPointerCapture?.(e.pointerId)}catch{}
@@ -3380,20 +3380,42 @@ function snapToNearestCard(duration=260){
   const i=nearestVisibleIndex();
   animateRotationTo(rotationForVisibleIndex(i,n),duration);
 }
+function landPulse(){
+  if(matchMedia('(prefers-reduced-motion: reduce)').matches)return;
+  const f=carousel.querySelector('.personCard.contextFront');
+  if(f&&f.animate)f.animate([{scale:1},{scale:1.045,offset:.35},{scale:.995,offset:.7},{scale:1}],{duration:520,easing:'ease-out'});
+}
+function glideTo(dest,v0,T){
+  const start=rotation,D=Math.abs(dest-start);
+  if(D<1e-4){rotation=dest;layoutCarousel(false);updateContextAction(true);return}
+  if(matchMedia('(prefers-reduced-motion: reduce)').matches){rotation=dest;layoutCarousel(false);updateContextAction(true);return}
+  const step=ringStep(visiblePeople().length);
+  v0=Math.abs(v0||0);
+  if(!T)T=v0>.01?Math.min(1.4,Math.max(.38,2.8*D/v0)):Math.min(.75,.36+D/step*.22);
+  const p=v0>.01?Math.min(4.5,Math.max(2,v0*T/D)):2.6;
+  const t0=performance.now();updateContextAction(false);
+  function f(now){
+    const u=Math.min(1,(now-t0)/1000/T);
+    rotation=start+(dest-start)*(1-Math.pow(1-u,p));layoutCarousel(false);
+    if(u<1)inertiaRaf=requestAnimationFrame(f);
+    else{rotation=dest;inertiaRaf=0;layoutCarousel(false);updateContextAction(true);landPulse()}
+  }
+  inertiaRaf=requestAnimationFrame(f);
+}
 function startInertia(){
   stopInertia();
-  const step=ringStep(visiblePeople().length);
+  const n=visiblePeople().length;if(!n)return;
+  const step=ringStep(n),eps=1e-4;
   let v=performance.now()-lastMoveT>100?0:Math.max(-step*20,Math.min(step*20,dragVelocity));
-  let last=performance.now();
-  function glide(now){
-    const dt=Math.min(.05,Math.max(0,(now-last)/1000));last=now;
-    if(Math.abs(v)<step*.45){inertiaRaf=0;snapToNearestCard(320);return}
-    rotation+=v*(1-Math.exp(-3.4*dt))/3.4;
-    v*=Math.exp(-3.4*dt);layoutCarousel(false);
-    inertiaRaf=requestAnimationFrame(glide);
-  }
-  if(!matchMedia('(prefers-reduced-motion: reduce)').matches&&Math.abs(v)>step*.45) inertiaRaf=requestAnimationFrame(glide);
-  else snapToNearestCard(240);
+  const moved=rotation-(window.__dragStartRot??rotation);
+  const fast=Math.abs(v)>step*.35;
+  let dir=fast?Math.sign(v):Math.sign(moved);
+  const k=rotation/step,frac=k-Math.round(k);
+  if(!dir){if(Math.abs(frac)<.002){rotation=Math.round(k)*step;layoutCarousel(false);updateContextAction(true);return}dir=Math.sign(frac)}
+  const proj=rotation+(fast?v/3.4:0);
+  let dest=dir>0?Math.ceil(proj/step-eps)*step:Math.floor(proj/step+eps)*step;
+  while((dest-rotation)*dir<=eps)dest+=dir*step;
+  glideTo(dest,fast?v:0);
 }
 function endStageDrag(e){
   if(!dragging||e.pointerId!==activePointer)return;
@@ -3574,7 +3596,7 @@ window.addEventListener('load',()=>{
   function applyGeneratedProfilePhotos(){
     if(typeof photoPool==='undefined'||!photoPool.length)return;
     const nodes=[...document.querySelectorAll('.profileAvatar,.resultPic img,.miniFaces img,.remoteAvatar')];
-    nodes.forEach((img,i)=>{img.src=photoPool[i%photoPool.length];img.style.objectFit='cover'});
+    nodes.forEach((img,i)=>{if(img.classList.contains('profileAvatar'))return;img.src=photoPool[i%photoPool.length];img.style.objectFit='cover'});
   }
 
   function flipToggle(container, cards, button){
@@ -6062,7 +6084,7 @@ function openCardDetail(card){
         <div class="xHeroText"><small>Dans le loop « ${l.name} »</small><h2>${t.name}</h2></div></div>
       <div class="xBody">
         <div class="xPanel xMission" data-in><small>TA MISSION</small><strong id="xMissionText">${missionMarkup(t.mission||l.mission)}</strong><b>${l.reward}</b></div>
-        <div class="xChain" data-in><img src="${face(0)}" alt=""><span>Toi</span><u></u><img src="${t.img}" alt=""><span>${t.name}</span><u></u><i>?</i></div>
+        <div class="xChain" data-in><img src="${(loops[0].people[0].img)}" alt=""><span>Toi</span><u></u><img src="${t.img}" alt=""><span>${t.name}</span><u></u><i>?</i></div>
         <button class="xGhost" data-in id="xChange">↻ Changer de mission · ${missionChangeCost} crédits</button>
         <button class="xCta" data-in id="xWin">✓ Mission réussie</button>
       </div>
@@ -6115,7 +6137,7 @@ function openLeaderboard(origin){
   const me=rankForCredits(credits),first=Math.max(4,me-4),rows=[];
   const cr=r=>credits+(me-r)*90+((r*37)%50);
   for(let r=first;r<first+9;r++)rows.push(r===me
-    ?`<div class="xRow me" data-in><em>#${r}</em><img src="${face(0)}" alt=""><span>Toi</span><b>${formatCredits(credits)}</b></div>`
+    ?`<div class="xRow me" data-in><em>#${r}</em><img src="${(loops[0].people[0].img)}" alt=""><span>Toi</span><b>${formatCredits(credits)}</b></div>`
     :`<div class="xRow" data-in><em>#${r}</em><img src="${face(r+2)}" alt=""><span>${nameForPhoto(r+2,r)}</span><b>${formatCredits(cr(r))}</b></div>`);
   const pod=(r,h,c)=>`<div class="xPod ${c}"><img data-pop src="${face(r+7)}" alt=""><span>${nameForPhoto(r+7,r+3)}</span><div style="height:${h}px">${r}</div></div>`;
   const page=openPage(origin,`
@@ -6671,7 +6693,7 @@ appEl.addEventListener('click',e=>{
 });
 carousel.addEventListener('click',e=>{
   const c=e.target.closest('.personCard.contextSettled');
-  if(!c||c.classList.contains('target')||c.classList.contains('self')||c.classList.contains('alive')||suppressCardClick)return;
+  if(!c||e.target.closest('.cardContextAction')||c.classList.contains('target')||c.classList.contains('self')||c.classList.contains('alive')||suppressCardClick)return;
   const l=loops[selectedLoop],p=l.people.find(x=>x.id===c.dataset.personId);if(!p||p.status==='self'||p.name==='Alex R.')return;
   e.stopPropagation();openProfile(PLAYERS.get(keyOf(p))||lookupPlayer(p.name,p.img),c);
 },true);
