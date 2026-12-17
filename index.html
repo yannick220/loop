@@ -2541,13 +2541,14 @@ body,.appShell,.viewport{
 <style id="sheets-6">
 /* ===== v6 : pages secondaires en panneaux (5/6 de l'écran), écran principal flouté ===== */
 .xShade{background:rgba(0,8,16,.3);-webkit-backdrop-filter:blur(14px) saturate(.9);backdrop-filter:blur(14px) saturate(.9);cursor:pointer}
-.xPage{top:16.6667%!important;bottom:-40px!important;padding-bottom:40px;border-radius:28px 28px 0 0;border-top:1px solid rgba(104,177,229,.28);box-shadow:0 -14px 40px rgba(0,0,0,.45)}
+.xPage{top:16.6667%!important;bottom:-40px!important;padding-bottom:40px;border-radius:46px 46px 0 0;border-top:1px solid rgba(104,177,229,.28);box-shadow:0 -14px 40px rgba(0,0,0,.45)}
 .xClose{display:none!important}
 .xGrab{height:26px}
 .xGrab::after{bottom:9px}
 .xHero{height:34vh;min-height:230px}
 .xTop{padding-top:30px}
-.xRibbon{top:24px}
+.xRibbon{top:26px;left:26px}
+#toast{pointer-events:none}
 .xScroll{padding-bottom:30px}
 </style>
 </head>
@@ -3511,7 +3512,6 @@ function openCardDetail(card){
       <div class="xBody">
         <div class="xPanel xMission" data-in><small>TA MISSION</small><strong id="xMissionText">${missionMarkup(t.mission||l.mission)}</strong><b>${l.reward}</b></div>
         <div class="xChain" data-in><img src="${face(0)}" alt=""><span>Toi</span><u></u><img src="${t.img}" alt=""><span>${t.name}</span><u></u><i>?</i></div>
-        <div class="xChips" data-in><span><svg class="ic" aria-hidden="true"><use href="#i-mask"/></svg> Reste naturel</span><span><svg class="ic" aria-hidden="true"><use href="#i-eye"/></svg> Pas de complice</span><span><svg class="ic" aria-hidden="true"><use href="#i-timer"/></svg> Avant la fin du loop</span></div>
         <button class="xGhost" data-in id="xChange">↻ Changer de mission · ${missionChangeCost} crédits</button>
         <button class="xCta" data-in id="xWin">✓ Mission réussie</button>
       </div>
