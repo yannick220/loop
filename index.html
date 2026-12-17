@@ -6992,6 +6992,19 @@ world.addEventListener('click',e=>{
   const c=btn.closest('.inviteCard'),by=(($('small',c)||{}).textContent||'').split(' ')[0]||'Un pote',raw=$('strong',c).textContent;
   openInvitePreview(c,{name:raw.replace(/[\u2600-\u27BF\uFE0F]|[\uD83C-\uDBFF][\uDC00-\uDFFF]/g,'').trim(),by,size:10+raw.length%8,thumb:$('img',c).src,onJoined:()=>{btn.textContent='Rejoint ✓';btn.disabled=true;btn.classList.add('joined')}});
 },true);
+/* « Voir tout » des invitations et des tendances : en panneau, comme partout */
+function inviteData(c){const raw=$('strong',c).textContent;return {name:raw.replace(/[\u2600-\u27BF\uFE0F]|[\uD83C-\uDBFF][\uDC00-\uDFFF]/g,'').trim(),by:(($('small',c)||{}).textContent||'').split(' ')[0]||'Un pote',size:10+raw.length%8,thumb:$('img',c).src}}
+world.addEventListener('click',e=>{
+  const b=e.target.closest('#seeAllInvites,#seeAllTrending');if(!b)return;
+  e.stopImmediatePropagation();e.preventDefault();
+  if(b.id==='seeAllInvites'){
+    const cards=$$('.inviteCard',world);
+    openList(b,'Mes invitations',cards.length+' loop'+(cards.length>1?'s':'')+' t’attendent',cards.map(c=>{const d=inviteData(c),btn=$('.joinBtn',c),done=btn&&btn.disabled;
+      return {img:d.thumb,title:$('strong',c).textContent,sub:($('small',c)||{}).textContent||'',right:done?'Rejoint':'Voir',go:x=>{if(done)return openLoopDetail(c,'invite',x);openInvitePreview(x,Object.assign(d,{onJoined:()=>{if(btn){btn.textContent='Rejoint ✓';btn.disabled=true;btn.classList.add('joined')}}}))}}}));
+  }else{
+    openList(b,'Loops tendance','Les loops publics les plus actifs du moment',$$('.momentCard',world).map(c=>loopItem(c,'trend')));
+  }
+},true);
 /* Ce que veut dire « thème » */
 (function(){const t=$$('.sectionTitle',world).find(x=>x.textContent.includes('Explorer par'));if(t)t.insertAdjacentHTML('afterend','<p class="yThemeHint">Chaque loop public porte un thème, choisi par son créateur à la création. Touche un thème pour trouver des loops à rejoindre.</p>')})();
 /* Bouton « Rejoindre avec un code » sous « Créer un loop » */
