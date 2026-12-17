@@ -2551,6 +2551,19 @@ body,.appShell,.viewport{
 #toast{pointer-events:none}
 .xScroll{padding-bottom:30px}
 </style>
+<style id="sheets-7">
+/* ===== v7 : panneaux pilotés par ressort, contenu équilibré verticalement ===== */
+.xPage{will-change:transform}
+#viewport{will-change:transform;overflow:hidden}
+#miniNav{transition:none}
+.xScroll{display:flex;flex-direction:column}
+.xScroll>.xBody{flex:1 0 auto;padding-bottom:22px}
+.xHero~.xBody{gap:14px}
+.xHero~.xBody>:first-child{margin-top:auto}
+.xHero~.xBody>:is(.xGhost,.xCta):not(.xGhost+*):not(.xCta+*){margin-top:auto}
+.xHero~.xBody>:last-child:not(.xGhost):not(.xCta){margin-bottom:auto}
+.xStep{justify-content:space-evenly;gap:10px}
+</style>
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><symbol id="i-crown" viewBox="0 0 256 256"><path d="M239.75,90.81c0,.11,0,.21-.07.32L217,195a16,16,0,0,1-15.72,13H54.71A16,16,0,0,1,39,195L16.32,91.13c0-.11-.05-.21-.07-.32A16,16,0,0,1,44,77.39l33.67,36.29,35.8-80.29a1,1,0,0,0,0-.1,16,16,0,0,1,29.06,0,1,1,0,0,0,0,.1l35.8,80.29L212,77.39a16,16,0,0,1,27.71,13.42Z"/></symbol><symbol id="i-fire" viewBox="0 0 256 256"><path d="M143.38,17.85a8,8,0,0,0-12.63,3.41l-22,60.41L84.59,58.26a8,8,0,0,0-11.93.89C51,87.53,40,116.08,40,144a88,88,0,0,0,176,0C216,84.55,165.21,36,143.38,17.85Zm40.51,135.49a57.6,57.6,0,0,1-46.56,46.55A7.65,7.65,0,0,1,136,200a8,8,0,0,1-1.32-15.89c16.57-2.79,30.63-16.85,33.44-33.45a8,8,0,0,1,15.78,2.68Z"/></symbol><symbol id="i-users" viewBox="0 0 256 256"><path d="M64.12,147.8a4,4,0,0,1-4,4.2H16a8,8,0,0,1-7.8-6.17,8.35,8.35,0,0,1,1.62-6.93A67.79,67.79,0,0,1,37,117.51a40,40,0,1,1,66.46-35.8,3.94,3.94,0,0,1-2.27,4.18A64.08,64.08,0,0,0,64,144C64,145.28,64,146.54,64.12,147.8Zm182-8.91A67.76,67.76,0,0,0,219,117.51a40,40,0,1,0-66.46-35.8,3.94,3.94,0,0,0,2.27,4.18A64.08,64.08,0,0,1,192,144c0,1.28,0,2.54-.12,3.8a4,4,0,0,0,4,4.2H240a8,8,0,0,0,7.8-6.17A8.33,8.33,0,0,0,246.17,138.89Zm-89,43.18a48,48,0,1,0-58.37,0A72.13,72.13,0,0,0,65.07,212,8,8,0,0,0,72,224H184a8,8,0,0,0,6.93-12A72.15,72.15,0,0,0,157.19,182.07Z"/></symbol><symbol id="i-bolt" viewBox="0 0 256 256"><path d="M213.85,125.46l-112,120a8,8,0,0,1-13.69-7l14.66-73.33L45.19,143.49a8,8,0,0,1-3-13l112-120a8,8,0,0,1,13.69,7L153.18,90.9l57.63,21.61a8,8,0,0,1,3,12.95Z"/></symbol><symbol id="i-smiley" viewBox="0 0 256 256"><path d="M128,24A104,104,0,1,0,232,128,104.11,104.11,0,0,0,128,24ZM92,96a12,12,0,1,1-12,12A12,12,0,0,1,92,96Zm82.92,60c-10.29,17.79-27.39,28-46.92,28s-36.63-10.2-46.92-28a8,8,0,1,1,13.84-8c7.47,12.91,19.21,20,33.08,20s25.61-7.1,33.08-20a8,8,0,1,1,13.84,8ZM164,120a12,12,0,1,1,12-12A12,12,0,0,1,164,120Z"/></symbol><symbol id="i-plane" viewBox="0 0 256 256"><path d="M215.52,197.26a8,8,0,0,1-1.86,8.39l-24,24A8,8,0,0,1,184,232a7.09,7.09,0,0,1-.79,0,8,8,0,0,1-5.87-3.52l-44.07-66.12L112,183.59V208a8,8,0,0,1-2.34,5.65s-14,14.06-15.88,15.88A7.91,7.91,0,0,1,91,231.41a8,8,0,0,1-10.41-4.35l-.06-.15-14.7-36.76L29,175.42a8,8,0,0,1-2.69-13.08l16-16A8,8,0,0,1,48,144H72.4l21.27-21.27L27.56,78.65a8,8,0,0,1-1.22-12.32l24-24a8,8,0,0,1,8.39-1.86l85.94,31.25L176.2,40.19a28,28,0,0,1,39.6,39.6l-31.53,31.53Z"/></symbol><symbol id="i-music" viewBox="0 0 256 256"><path d="M212.92,17.71a7.89,7.89,0,0,0-6.86-1.46l-128,32A8,8,0,0,0,72,56V166.1A36,36,0,1,0,88,196V102.25l112-28V134.1A36,36,0,1,0,216,164V24A8,8,0,0,0,212.92,17.71Z"/></symbol><symbol id="i-camera" viewBox="0 0 256 256"><path d="M208,56H180.28L166.65,35.56A8,8,0,0,0,160,32H96a8,8,0,0,0-6.65,3.56L75.71,56H48A24,24,0,0,0,24,80V192a24,24,0,0,0,24,24H208a24,24,0,0,0,24-24V80A24,24,0,0,0,208,56Zm-44,76a36,36,0,1,1-36-36A36,36,0,0,1,164,132Z"/></symbol><symbol id="i-game" viewBox="0 0 256 256"><path d="M247.44,173.75a.68.68,0,0,0,0-.14L231.05,89.44c0-.06,0-.12,0-.18A60.08,60.08,0,0,0,172,40H83.89a59.88,59.88,0,0,0-59,49.52L8.58,173.61a.68.68,0,0,0,0,.14,36,36,0,0,0,60.9,31.71l.35-.37L109.52,160h37l39.71,45.09c.11.13.23.25.35.37A36.08,36.08,0,0,0,212,216a36,36,0,0,0,35.43-42.25ZM104,112H96v8a8,8,0,0,1-16,0v-8H72a8,8,0,0,1,0-16h8V88a8,8,0,0,1,16,0v8h8a8,8,0,0,1,0,16Zm40-8a8,8,0,0,1,8-8h24a8,8,0,0,1,0,16H152A8,8,0,0,1,144,104Zm84.37,87.47a19.84,19.84,0,0,1-12.9,8.23A20.09,20.09,0,0,1,198,194.31L167.8,160H172a60,60,0,0,0,51-28.38l8.74,45A19.82,19.82,0,0,1,228.37,191.47Z"/></symbol><symbol id="i-heart" viewBox="0 0 256 256"><path d="M240,102c0,70-103.79,126.66-108.21,129a8,8,0,0,1-7.58,0C119.79,228.66,16,172,16,102A62.07,62.07,0,0,1,78,40c20.65,0,38.73,8.88,50,23.89C139.27,48.88,157.35,40,178,40A62.07,62.07,0,0,1,240,102Z"/></symbol><symbol id="i-target" viewBox="0 0 256 256"><path d="M221.87,83.16A104.1,104.1,0,1,1,195.67,49l22.67-22.68a8,8,0,0,1,11.32,11.32L167.6,99.71h0l-37.71,37.71-23.95,23.95a40,40,0,0,0,62-35.67,8,8,0,1,1,16-.9,56,56,0,0,1-95.5,42.79h0a56,56,0,0,1,73.13-84.43L184.3,60.39a87.88,87.88,0,1,0,23.13,29.67,8,8,0,0,1,14.44-6.9Z"/></symbol><symbol id="i-handshake" viewBox="0 0 256 256"><path d="M254.3,107.91,228.78,56.85a16,16,0,0,0-21.47-7.15L182.44,62.13,130.05,48.27a8.14,8.14,0,0,0-4.1,0L73.56,62.13,48.69,49.7a16,16,0,0,0-21.47,7.15L1.7,107.9a16,16,0,0,0,7.15,21.47l27,13.51,55.49,39.63a8.06,8.06,0,0,0,2.71,1.25l64,16a8,8,0,0,0,7.6-2.1l40-40,15.08-15.08,26.42-13.21a16,16,0,0,0,7.15-21.46Zm-54.89,33.37L165,113.72a8,8,0,0,0-10.68.61C136.51,132.27,116.66,130,104,122L147.24,80h31.81l27.21,54.41Zm-41.87,41.86L99.42,168.61l-49.2-35.14,28-56L128,64.28l9.8,2.59-45,43.68-.08.09a16,16,0,0,0,2.72,24.81c20.56,13.13,45.37,11,64.91-5L188,152.66Zm-25.72,34.8a8,8,0,0,1-7.75,6.06,8.13,8.13,0,0,1-1.95-.24L80.41,213.33a7.89,7.89,0,0,1-2.71-1.25L51.35,193.26a8,8,0,0,1,9.3-13l25.11,17.94L126,208.24A8,8,0,0,1,131.82,217.94Z"/></symbol><symbol id="i-eye" viewBox="0 0 256 256"><path d="M96.68,57.87a4,4,0,0,1,2.08-6.6A130.13,130.13,0,0,1,128,48c34.88,0,66.57,13.26,91.66,38.35,18.83,18.83,27.3,37.62,27.65,38.41a8,8,0,0,1,0,6.5c-.35.79-8.82,19.57-27.65,38.4q-4.28,4.26-8.79,8.07a4,4,0,0,1-5.55-.36ZM213.92,210.62a8,8,0,1,1-11.84,10.76L180,197.13A127.21,127.21,0,0,1,128,208c-34.88,0-66.57-13.26-91.66-38.34C17.51,150.83,9,132.05,8.69,131.26a8,8,0,0,1,0-6.5C9,124,17.51,105.18,36.34,86.35a135,135,0,0,1,25-19.78L42.08,45.38A8,8,0,1,1,53.92,34.62Zm-65.49-48.25-52.69-58a40,40,0,0,0,52.69,58Z"/></symbol><symbol id="i-timer" viewBox="0 0 256 256"><path d="M128,40a96,96,0,1,0,96,96A96.11,96.11,0,0,0,128,40Zm45.66,61.66-40,40a8,8,0,0,1-11.32-11.32l40-40a8,8,0,0,1,11.32,11.32ZM96,16a8,8,0,0,1,8-8h48a8,8,0,0,1,0,16H104A8,8,0,0,1,96,16Z"/></symbol><symbol id="i-mask" viewBox="0 0 256 256"><path d="M217,34.8a15.94,15.94,0,0,0-14.82-1.71C188.15,38.55,159.82,47.71,128,47.71S67.84,38.55,53.79,33.09A16,16,0,0,0,32,48v55.77c0,35.84,9.65,69.65,27.18,95.18,18.16,26.46,42.6,41,68.82,41s50.66-14.57,68.82-41C214.35,173.44,224,139.63,224,103.79V48A16,16,0,0,0,217,34.8ZM78,133.33A8,8,0,1,1,66,122.66C71.75,116.28,82.18,112,92,112s20.25,4.28,26,10.66A8,8,0,1,1,106,133.33c-2.68-3-8.85-5.33-14-5.33S80.64,130.34,78,133.33Zm90.49,47.86a52.9,52.9,0,0,1-80.9,0A8,8,0,1,1,99.72,170.8a36.89,36.89,0,0,0,56.56,0,8,8,0,0,1,12.17,10.39ZM189.34,134a8,8,0,0,1-11.3-.63c-2.68-3-8.85-5.33-14-5.33s-11.36,2.34-14,5.33A8,8,0,1,1,138,122.66c5.71-6.38,16.14-10.66,26-10.66s20.25,4.28,26,10.66A8,8,0,0,1,189.34,134Z"/></symbol><symbol id="i-skull" viewBox="0 0 256 256"><path d="M128,16C70.65,16,24,60.86,24,116c0,34.1,18.27,66,48,84.28V216a16,16,0,0,0,16,16h8a4,4,0,0,0,4-4V200.27a8.17,8.17,0,0,1,7.47-8.25,8,8,0,0,1,8.53,8v28a4,4,0,0,0,4,4h16a4,4,0,0,0,4-4V200.27a8.17,8.17,0,0,1,7.47-8.25,8,8,0,0,1,8.53,8v28a4,4,0,0,0,4,4h8a16,16,0,0,0,16-16V200.28C213.73,182,232,150.1,232,116,232,60.86,185.35,16,128,16ZM92,152a20,20,0,1,1,20-20A20,20,0,0,1,92,152Zm72,0a20,20,0,1,1,20-20A20,20,0,0,1,164,152Z"/></symbol><symbol id="i-trophy" viewBox="0 0 256 256"><path d="M232,64H208V48a8,8,0,0,0-8-8H56a8,8,0,0,0-8,8V64H24A16,16,0,0,0,8,80V96a40,40,0,0,0,40,40h3.65A80.13,80.13,0,0,0,120,191.61V216H96a8,8,0,0,0,0,16h64a8,8,0,0,0,0-16H136V191.58c31.94-3.23,58.44-25.64,68.08-55.58H208a40,40,0,0,0,40-40V80A16,16,0,0,0,232,64ZM48,120A24,24,0,0,1,24,96V80H48v32q0,4,.39,8ZM232,96a24,24,0,0,1-24,24h-.5a81.81,81.81,0,0,0,.5-8.9V80h24Z"/></symbol><symbol id="i-ok" viewBox="0 0 256 256"><path d="M128,24A104,104,0,1,0,232,128,104.11,104.11,0,0,0,128,24Zm45.66,85.66-56,56a8,8,0,0,1-11.32,0l-24-24a8,8,0,0,1,11.32-11.32L112,148.69l50.34-50.35a8,8,0,0,1,11.32,11.32Z"/></symbol><symbol id="i-ko" viewBox="0 0 256 256"><path d="M128,24A104,104,0,1,0,232,128,104.11,104.11,0,0,0,128,24Zm37.66,130.34a8,8,0,0,1-11.32,11.32L128,139.31l-26.34,26.35a8,8,0,0,1-11.32-11.32L116.69,128,90.34,101.66a8,8,0,0,1,11.32-11.32L128,116.69l26.34-26.35a8,8,0,0,1,11.32,11.32L139.31,128Z"/></symbol><symbol id="i-send" viewBox="0 0 256 256"><path d="M231.4,44.34s0,.1,0,.15l-58.2,191.94a15.88,15.88,0,0,1-14,11.51q-.69.06-1.38.06a15.86,15.86,0,0,1-14.42-9.15L107,164.15a4,4,0,0,1,.77-4.58l57.92-57.92a8,8,0,0,0-11.31-11.31L96.43,148.26a4,4,0,0,1-4.58.77L17.08,112.64a16,16,0,0,1,2.49-29.8l191.94-58.2.15,0A16,16,0,0,1,231.4,44.34Z"/></symbol><symbol id="i-flag" viewBox="0 0 256 256"><path d="M227.32,48.75A8,8,0,0,0,218.76,50c-28,24.22-51.72,12.48-79.21-1.13C111.07,34.76,78.78,18.79,42.76,50h0A8,8,0,0,0,40,56V224a8,8,0,0,0,16,0V179.77c26.79-21.16,49.87-9.75,76.45,3.41,16.4,8.11,34.06,16.85,53,16.85,13.93,0,28.54-4.75,43.82-18a8,8,0,0,0,2.76-6V56A8,8,0,0,0,227.32,48.75ZM56,160.44V109.88c16.85-11.28,32.64-11.59,48-7.34v51.74C88.87,150.47,72.87,150.71,56,160.44ZM104,50.87c9.25,2.83,18.61,7.45,28.45,12.32,11.26,5.57,23.11,11.43,35.55,14.56v51.74c15.35,4.25,31.14,3.94,48-7.35v50.11c-16.87,13.32-32.27,13.72-48,8.91V129.49c-21.62-6-42.38-21-64-26.95Z"/></symbol></svg>
@@ -2950,7 +2963,7 @@ function rearBackMarkup(p){
   return `<div class="cardBack"><i class="edgeMark"></i></div>`;
 }
 let entrance=null, cameraPitch=12*Math.PI/180, lastY=0, dragStartX=0, dragStartY=0, dragAxis=null, activePointer=null;
-const LOOP_R=2.5, LOOP_FRONT=1.8, LOOP_BASE=.86, LOOP_POP=.42, LOOP_ARR=.30, LOOP_ARC=1.25, LOOP_PITCH_MAX=12*Math.PI/180;
+const LOOP_R=2.5, LOOP_FRONT=2.2, LOOP_BASE=.84, LOOP_POP=.72, LOOP_ARR=.30, LOOP_ARC=1.25, LOOP_PITCH_MAX=12*Math.PI/180;
 // Every participant occupies a real position in the circular roster.
 function ringStep(n){return 2*Math.PI/Math.max(1,n)}
 function ringAngle(index,n){const step=ringStep(n),period=n*step,a=index*step+rotation;return ((a+period/2)%period+period)%period-period/2;}
@@ -2987,7 +3000,7 @@ function layoutCarousel(animate=true){
   if(cards.length!==n){rebuildCarousel();return}
   const w=carousel.clientWidth,h=carousel.clientHeight;if(!w||!h)return;
   const cw=cards[0].offsetWidth,ch=cards[0].offsetHeight,aspect=ch/cw;
-  const R=ringRadius(n),D=(w/Math.max(1,window.innerHeight)<.72?14:12)+(R-LOOP_R);
+  const R=ringRadius(n),D=(w/Math.max(1,window.innerHeight)<.72?8:7)+(R-LOOP_R);
   const cp=Math.cos(cameraPitch),sp=Math.sin(cameraPitch);
   const pitchLimit=cameraPitch;
   // Same world-space geometry and pinhole projection as ZUP. Fit the camera's
@@ -3033,7 +3046,7 @@ function layoutCarousel(animate=true){
       fade=p<1?Math.min(1,p*3):1;
       if(p<1){
         const e=p**1.4,mt=1-e,b0=mt**3,b1=3*mt*mt*e,b2=3*mt*e*e,b3=e**3;
-        const bx=-11*b0-5*b1-3*b2,by=5.5*b0+3.5*b1,bz=7*b0+4*b1-R*b2-R*b3;
+        const ES=D/14,bx=(-11*b0-5*b1-3*b2)*ES,by=(5.5*b0+3.5*b1)*ES,bz=(7*b0+4*b1)*ES-R*b2-R*b3;
         const c0=clampLoop((p-.7)/.3,0,1),bw=c0*c0*(3-2*c0);
         const radial=Math.PI+Math.atan2(Math.sin(a-Math.PI),Math.cos(a-Math.PI));
         wx=bx+(wx-bx)*bw;wy=by*(1-bw);wz=bz+(wz-bz)*bw;
@@ -3457,47 +3470,76 @@ function burst(box,cx,cy,n=34){
 /* ---------- Système de pages ---------- */
 function rectIn(el){const a=appEl.getBoundingClientRect(),r=el.getBoundingClientRect();return{t:Math.max(0,r.top-a.top),l:Math.max(0,r.left-a.left),b:Math.max(0,a.bottom-r.bottom),r:Math.max(0,a.right-r.right),rad:Math.min(40,parseFloat(getComputedStyle(el).borderTopLeftRadius)||20)}}
 const clipOf=o=>`inset(${o.t}px ${o.r}px ${o.b}px ${o.l}px round ${o.rad}px)`;
+const sheetStack=[];
+function sheetUnder(){return sheetStack.length?sheetStack[sheetStack.length-1]:null}
+function sheetSet(page,y){
+  page._y=y;const H=page._H||page.offsetHeight||1,p=Math.max(0,Math.min(1,1-y/H));
+  page.style.transform=`translate3d(0,${y.toFixed(2)}px,0)`;
+  page._shade.style.opacity=p.toFixed(3);
+  const u=page._under;
+  if(u){
+    const sc=1-.07*p,ty=p*14,r=(p*38).toFixed(1);
+    if(u===viewport){u.style.transform=`translate3d(0,${ty.toFixed(1)}px,0) scale(${sc.toFixed(4)})`;u.style.borderRadius=r+'px';const mn=$('#miniNav');if(mn)mn.style.opacity=(1-p).toFixed(3)}
+    else u.style.transform=`translate3d(0,${(-ty*.6).toFixed(1)}px,0) scale(${(1-.05*p).toFixed(4)})`;
+  }
+}
+function sheetSpring(page,to,v0,opts={}){
+  cancelAnimationFrame(page._raf);
+  let y=page._y,v=v0||0,last=performance.now();
+  const k=opts.k||240,c=2*Math.sqrt(k)*(opts.z||.78);
+  const tick=now=>{
+    const dt=Math.min(.034,Math.max(.001,(now-last)/1000));last=now;
+    for(let i=0;i<4;i++){const acc=-k*(y-to)-c*v;v+=acc*dt/4;y+=v*dt/4}
+    if(Math.abs(y-to)<.4&&Math.abs(v)<20){sheetSet(page,to);page._raf=0;opts.done&&opts.done();return}
+    sheetSet(page,y);page._raf=requestAnimationFrame(tick);
+  };
+  page._raf=requestAnimationFrame(tick);
+}
 function openPage(origin,html,cls=''){
   const shade=document.createElement('div');shade.className='xShade';
   const page=document.createElement('div');page.className='xPage '+cls;
   page.innerHTML=`<div class="xGrab" data-drag></div>${html}`;
   appEl.append(shade,page);
-  const H=appEl.clientHeight,W=appEl.clientWidth;
-  const o=origin&&origin.isConnected?rectIn(origin):{t:H*.45,l:W*.4,b:H*.45,r:W*.4,rad:30};
-  page._o=o;page._shade=shade;
-  if(!REDUCE()){
-    page.animate([{transform:'translateY(100%)'},{transform:'translateY(0)'}],{duration:620,easing:SPRING.soft});
-    shade.animate([{opacity:0},{opacity:1}],{duration:320});
-    const hero=$('.xHero img',page);if(hero)hero.animate([{transform:'scale(1.25)'},{transform:'scale(1)'}],{duration:900,easing:'cubic-bezier(.2,.85,.2,1)'});
-    $$('[data-in]',page).forEach((el,i)=>enter(el,{transform:'translateY(30px) scale(.97)'},{delay:170+i*60}));
-    $$('[data-pop]',page).forEach((el,i)=>enter(el,{transform:'scale(.4)'},{delay:260+i*55,easing:SPRING.bouncy,duration:760}));
+  page._shade=shade;page._under=sheetUnder()||viewport;sheetStack.push(page);
+  page._H=page.offsetHeight;
+  if(page._under===viewport)viewport.style.transformOrigin='50% 0';else page._under.style.transformOrigin='50% 0';
+  if(REDUCE()){sheetSet(page,0)}
+  else{
+    sheetSet(page,page._H+40);
+    sheetSpring(page,0,-900,{k:230,z:.74});
+    const hero=$('.xHero img',page);if(hero)hero.animate([{transform:'scale(1.3) translateY(30px)'},{transform:'none'}],{duration:1000,easing:'cubic-bezier(.16,.9,.25,1)'});
+    $$('[data-in]',page).forEach((el,i)=>enter(el,{transform:'translateY(60px) scale(.94)'},{delay:90+i*55,duration:760,easing:SPRING.soft}));
+    $$('[data-pop]',page).forEach((el,i)=>enter(el,{transform:'scale(.3) rotate(-8deg)'},{delay:240+i*50,easing:SPRING.bouncy,duration:780}));
   }
   shade.setAttribute('aria-label','Fermer');shade.addEventListener('click',()=>closePage(page));
   dragDismiss(page);buzz(8);
   return page;
 }
-function closePage(page){
-  if(!page||page._closing)return;page._closing=true;const shade=page._shade;
-  const gone=()=>{page.remove();shade.remove()};
+function closePage(page,v0=0){
+  if(!page||page._closing)return;page._closing=true;
+  const gone=()=>{
+    const i=sheetStack.indexOf(page);if(i>=0)sheetStack.splice(i,1);
+    const u=page._under;if(u){u.style.transform='';u.style.borderRadius='';if(u===viewport){const mn=$('#miniNav');if(mn)mn.style.opacity=''}}
+    page.remove();page._shade.remove();
+  };
   if(REDUCE()){gone();return}
-  shade.animate([{opacity:getComputedStyle(shade).opacity},{opacity:0}],{duration:300,fill:'forwards'});
-  page.animate([{transform:page.style.transform||'translateY(0)'},{transform:'translateY(105%)'}],{duration:300,easing:'cubic-bezier(.4,0,.9,.5)',fill:'forwards'}).onfinish=gone;
+  sheetSpring(page,(page._H||page.offsetHeight)+60,Math.max(v0,600),{k:320,z:1,done:gone});
 }
 function dragDismiss(page){
   let sy=0,on=false,drag=false,id=null,lastY=0,lastT=0,v=0;
-  page.addEventListener('pointerdown',e=>{if(!e.target.closest('[data-drag]')||e.target.closest('button,input'))return;on=true;drag=false;id=e.pointerId;sy=lastY=e.clientY;lastT=performance.now();v=0});
+  page.addEventListener('pointerdown',e=>{if(page._closing||!e.target.closest('[data-drag]')||e.target.closest('button,input'))return;on=true;drag=false;id=e.pointerId;sy=lastY=e.clientY;lastT=performance.now();v=0});
   page.addEventListener('pointermove',e=>{
     if(!on||e.pointerId!==id)return;
-    if(!drag){if(e.clientY-sy<8)return;drag=true;sy=lastY=e.clientY;page.style.transition='none';try{page.setPointerCapture(id)}catch(_){ }return}
-    const now=performance.now();v=(e.clientY-lastY)/Math.max(1,now-lastT)*1000;lastY=e.clientY;lastT=now;
-    const d=Math.max(0,e.clientY-sy);
-    page.style.transform=`translateY(${d}px)`;
-    page._shade.style.opacity=String(Math.max(.15,1-d/520));
+    if(!drag){if(Math.abs(e.clientY-sy)<6)return;drag=true;cancelAnimationFrame(page._raf);sy=e.clientY-(page._y||0);lastY=e.clientY;try{page.setPointerCapture(id)}catch(_){ }return}
+    const now=performance.now();v=.7*((e.clientY-lastY)/Math.max(1,now-lastT)*1000)+.3*v;lastY=e.clientY;lastT=now;
+    let d=e.clientY-sy;if(d<0)d=-Math.pow(-d,.7);
+    sheetSet(page,d);
   });
   const end=e=>{
     if(!on||e.pointerId!==id)return;on=false;if(!drag)return;drag=false;
-    if(lastY-sy>120||v>700){closePage(page);return}
-    page.style.transition='transform .55s var(--spring-soft),border-radius .3s';page.style.transform='';page.style.borderRadius='';page._shade.style.opacity='';
+    if(performance.now()-lastT>90)v=0;
+    if((page._y||0)>130||v>650){closePage(page,v);return}
+    sheetSpring(page,0,v,{k:260,z:.72});
   };
   page.addEventListener('pointerup',end);page.addEventListener('pointercancel',end);
 }
