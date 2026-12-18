@@ -3193,7 +3193,7 @@ function rearBackMarkup(p){
   return `<div class="cardBack"><i class="edgeMark"></i></div>`;
 }
 let entrance=null, cameraPitch=12*Math.PI/180, lastY=0, dragStartX=0, dragStartY=0, dragAxis=null, activePointer=null;
-const LOOP_R=2.5, LOOP_FRONT=2.4, LOOP_BASE=.82, LOOP_POP=1.0, LOOP_ARR=.30, LOOP_ARC=1.25, LOOP_PITCH_MAX=7*Math.PI/180;
+const LOOP_R=2.5, LOOP_FRONT=2.4, LOOP_BASE=.82, LOOP_POP=1.2, LOOP_ARR=.30, LOOP_ARC=1.25, LOOP_PITCH_MAX=7*Math.PI/180;
 // Every participant occupies a real position in the circular roster.
 function ringStep(n){return 2*Math.PI/Math.max(1,n)}
 function ringAngle(index,n){const step=ringStep(n),period=n*step,a=index*step+rotation;return ((a+period/2)%period+period)%period-period/2;}
@@ -3230,7 +3230,7 @@ function layoutCarousel(animate=true){
   if(cards.length!==n){rebuildCarousel();return}
   const w=carousel.clientWidth,h=carousel.clientHeight;if(!w||!h)return;
   const cw=cards[0].offsetWidth,ch=cards[0].offsetHeight,aspect=ch/cw;
-  const R=ringRadius(n),D=(w/Math.max(1,window.innerHeight)<.72?10:9)+(R-LOOP_R);
+  const R=ringRadius(n),D=(w/Math.max(1,window.innerHeight)<.72?8.5:7.5)+(R-LOOP_R);
   const cp=Math.cos(cameraPitch),sp=Math.sin(cameraPitch);
   const pitchLimit=cameraPitch;
   // Same world-space geometry and pinhole projection as ZUP. Fit the camera's
@@ -3242,7 +3242,7 @@ function layoutCarousel(animate=true){
   for(const p of [pitchLimit]){
     const c=Math.cos(p),si=Math.sin(p);
     for(let i=0;i<96;i++){
-      const a=i/96*2*Math.PI, pop=Math.pow(Math.max(0,Math.cos(a)),5);
+      const a=i/96*2*Math.PI, pop=Math.exp(-Math.abs(Math.atan2(Math.sin(a),Math.cos(a)))/(2*Math.PI/Math.max(1,n))/1.4);
       const x=R*Math.sin(a),z=R*Math.cos(a)+LOOP_FRONT*pop,sc=LOOP_BASE+LOOP_POP*pop;
       for(const u of [-.5,.5])for(const v of [-.5,.5]){
         const zz=z-u*sc*Math.sin(a),yy=-v*sc*aspect;
@@ -3258,7 +3258,7 @@ function layoutCarousel(animate=true){
   // its lowest edge near the next controls. Entrance poses are clipped here.
   let bottom=-Infinity,top=Infinity;
   for(let i=0;i<96;i++){
-    const a=i/96*2*Math.PI,pop=Math.pow(Math.max(0,Math.cos(a)),5);
+    const a=i/96*2*Math.PI,pop=Math.exp(-Math.abs(Math.atan2(Math.sin(a),Math.cos(a)))/(2*Math.PI/Math.max(1,n))/1.4);
     const z=R*Math.cos(a)+LOOP_FRONT*pop,sc=LOOP_BASE+LOOP_POP*pop;
     for(const u of [-.5,.5])for(const v of [-.5,.5]){
       const zz=z-u*sc*Math.sin(a),yy=-v*sc*aspect,q=D-yy*sp-zz*cp;
@@ -3269,7 +3269,7 @@ function layoutCarousel(animate=true){
   const centerY=-(top+bottom)/2;
   const projected=[];
   cards.forEach((card,i)=>{
-    const a=ringAngle(i,n),front=Math.max(0,Math.cos(a)),pop=front**5;
+    const a=ringAngle(i,n),front=Math.max(0,Math.cos(a)),pop=Math.exp(-Math.abs(Math.atan2(Math.sin(a),Math.cos(a)))/(2*Math.PI/Math.max(1,n))/1.4);
     let wx=R*Math.sin(a),wy=0,wz=R*Math.cos(a)+LOOP_FRONT*pop,yaw=a,base=LOOP_BASE+LOOP_POP*pop,fade=1;
     if(entrance){
       const order=(i-entrance.first+n)%n,tt=entrance.t-order*LOOP_ARR,p=clampLoop(tt/LOOP_ARC,0,1);
