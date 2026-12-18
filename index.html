@@ -2814,9 +2814,33 @@ body,.appShell,.viewport{
 .yHMid small{font-size:12px;font-weight:800;color:var(--muted)}
 .yHCap{min-height:42px;font-size:15px;font-weight:700;text-align:center;color:#edf7ff}
 .yHCap b{color:var(--yellow)}
+.yVal{text-align:center;background:linear-gradient(160deg,#ffd100,#f0b800)!important;color:#07121b!important;border:0!important}
+.yVal small,.yGrid small,.yProgHead small,.yParams small{display:block;font-size:10px;font-weight:900;letter-spacing:.14em;opacity:.75}
+.yVal b{display:block;font-size:46px;font-weight:900;line-height:1.05;margin:4px 0}
+.yVal span{font-size:12px;font-weight:700}
+.yGrid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.yGrid .xPanel{padding:14px}
+.yGrid b{display:block;font-size:26px;font-weight:900;color:var(--yellow);margin:4px 0 2px}
+.yGrid span,.yNoteL{font-size:11px;font-weight:600;color:var(--muted)}
+.yProgHead{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:10px}
+.yProgHead b{font-size:13px;font-weight:900}
+.yBar2{height:10px;border-radius:10px;background:rgba(113,169,211,.22);overflow:hidden;margin-bottom:8px}
+.yBar2 i{display:block;height:100%;border-radius:10px;background:var(--yellow)}
+.yFacesWrap{display:flex;flex-wrap:wrap;gap:6px}
+.yFacesWrap img{width:34px;height:34px;border-radius:50%;object-fit:cover;border:2px solid rgba(237,247,255,.7)}
+.yFacesWrap img.out{filter:grayscale(1);opacity:.45;border-color:transparent}
+.yParams{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;text-align:center}
+.yParams b{display:block;font-size:14px;font-weight:900;margin-top:4px}
+.yChipVal{color:var(--yellow);font-weight:900}
 .xRow span small{display:block;font-size:10px;font-weight:700;color:var(--muted)}
 .xRow.yOutRow{opacity:.6}
 .xRow.yOutRow img{filter:grayscale(1)}
+</style>
+
+<style id="v12">
+.yFeedBtn.yFeedDock{position:absolute;right:16px;bottom:calc(10px + env(safe-area-inset-bottom));z-index:60;display:grid!important;place-items:center;flex:none!important;border-radius:50%;background:rgba(4,22,38,.55);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);border:1px solid rgba(104,177,229,.18);color:var(--yellow);font-size:20px;padding:0;transition:transform .5s var(--spring)}
+.yFeedBtn.yFeedDock:active{transform:scale(.88);transition:transform .08s}
+.yFeedDock .yBadge{right:-4px;top:-4px}
 </style>
 </head>
 <body>
@@ -3217,7 +3241,8 @@ function rearBackMarkup(p){
   return `<div class="cardBack"><i class="edgeMark"></i></div>`;
 }
 let entrance=null, cameraPitch=12*Math.PI/180, lastY=0, dragStartX=0, dragStartY=0, dragAxis=null, activePointer=null;
-const LOOP_R=2.5, LOOP_FRONT=2.4, LOOP_BASE=.82, LOOP_POP=1.2, LOOP_ARR=.30, LOOP_ARC=1.25, LOOP_PITCH_MAX=7*Math.PI/180;
+const NF=n=>Math.max(0.55,Math.min(1,(n-4)/16));
+const LOOP_R=2.5, LOOP_FRONT=2.1, LOOP_BASE=.82, LOOP_POP=1.1, LOOP_ARR=.30, LOOP_ARC=1.25, LOOP_PITCH_MAX=13*Math.PI/180;
 // Every participant occupies a real position in the circular roster.
 function ringStep(n){return 2*Math.PI/Math.max(1,n)}
 function ringAngle(index,n){const step=ringStep(n),period=n*step,a=index*step+rotation;return ((a+period/2)%period+period)%period-period/2;}
@@ -3267,7 +3292,7 @@ function layoutCarousel(animate=true){
     const c=Math.cos(p),si=Math.sin(p);
     for(let i=0;i<96;i++){
       const a=i/96*2*Math.PI, pop=Math.exp(-Math.abs(Math.atan2(Math.sin(a),Math.cos(a)))/(2*Math.PI/Math.max(1,n))/1.4);
-      const x=R*Math.sin(a),z=R*Math.cos(a)+LOOP_FRONT*pop,sc=LOOP_BASE+LOOP_POP*pop;
+      const x=R*Math.sin(a),z=R*Math.cos(a)+LOOP_FRONT*pop*NF(n),sc=LOOP_BASE+LOOP_POP*pop*NF(n);
       for(const u of [-.5,.5])for(const v of [-.5,.5]){
         const zz=z-u*sc*Math.sin(a),yy=-v*sc*aspect;
         const q=D-yy*si-zz*c;
@@ -3283,7 +3308,7 @@ function layoutCarousel(animate=true){
   let bottom=-Infinity,top=Infinity;
   for(let i=0;i<96;i++){
     const a=i/96*2*Math.PI,pop=Math.exp(-Math.abs(Math.atan2(Math.sin(a),Math.cos(a)))/(2*Math.PI/Math.max(1,n))/1.4);
-    const z=R*Math.cos(a)+LOOP_FRONT*pop,sc=LOOP_BASE+LOOP_POP*pop;
+    const z=R*Math.cos(a)+LOOP_FRONT*pop*NF(n),sc=LOOP_BASE+LOOP_POP*pop*NF(n);
     for(const u of [-.5,.5])for(const v of [-.5,.5]){
       const zz=z-u*sc*Math.sin(a),yy=-v*sc*aspect,q=D-yy*sp-zz*cp;
       const py=f*(-yy*cp+zz*sp)/q;
@@ -3294,7 +3319,7 @@ function layoutCarousel(animate=true){
   const projected=[];
   cards.forEach((card,i)=>{
     const a=ringAngle(i,n),front=Math.max(0,Math.cos(a)),pop=Math.exp(-Math.abs(Math.atan2(Math.sin(a),Math.cos(a)))/(2*Math.PI/Math.max(1,n))/1.4);
-    let wx=R*Math.sin(a),wy=0,wz=R*Math.cos(a)+LOOP_FRONT*pop,yaw=a,base=LOOP_BASE+LOOP_POP*pop,fade=1;
+    let wx=R*Math.sin(a),wy=0,wz=R*Math.cos(a)+LOOP_FRONT*pop*NF(n),yaw=a,base=LOOP_BASE+LOOP_POP*pop*NF(n),fade=1;
     if(entrance){
       const order=(i-entrance.first+n)%n,tt=entrance.t-order*LOOP_ARR,p=clampLoop(tt/LOOP_ARC,0,1);
       fade=p<1?Math.min(1,p*3):1;
@@ -6843,6 +6868,13 @@ function openChat(p,origin){
   h.insertAdjacentHTML('beforeend',`<button class="roundButton yFeedBtn" aria-label="Fil du loop">${ic('chat')}<em class="yBadge"></em></button>`);
   $('.yFeedBtn',h).onclick=e=>openFeed(loops[selectedLoop],e.currentTarget);
 })();
+/* Messagerie : à droite du menu, à sa hauteur */
+(function(){
+  const fb=$('.yFeedBtn'),mn=$('#miniNav');if(!fb||!mn)return;
+  mn.parentNode.appendChild(fb);fb.classList.add('yFeedDock');
+  const sz=()=>{const h=mn.offsetHeight;if(h){fb.style.width=h+'px';fb.style.height=h+'px'}};
+  sz();addEventListener('resize',sz);setTimeout(sz,300);setTimeout(sz,1500);
+})();
 function updateFeedBadge(){const b=$('.yFeedBtn .yBadge');if(!b)return;const n=feedOf(loops[selectedLoop]).unread;b.textContent=n?String(n):'';if(n&&!REDUCE())pop(b,0,'scale(.2)')}
 updateFeedBadge();
 
@@ -7057,6 +7089,9 @@ renderLoopStrip=function(){
   const kids=[...strip.children],n=kids.length;kids.forEach((c,i)=>c.dataset.li=i);
   for(let k=0;k<n;k++)strip.appendChild(kids[(selectedLoop+k)%n]);
   strip.scrollLeft=0;
+  kids.forEach(c=>{const i=+c.dataset.li,l=loops[i],orig=c.onclick,sm=$('small',c);
+    if(sm&&window.yLoopValue)sm.innerHTML=`${loopStats(l).alive} en jeu · <b class="yChipVal">${formatCredits(window.yLoopValue(l))} cr.</b> à gagner`;
+    c.onclick=e=>{if(i===selectedLoop){window.yOpenLoopSheet&&window.yOpenLoopSheet(c,l);return}orig&&orig.call(c,e)}});
   if(!REDUCE())kids.forEach(c=>{const old=prev[c.dataset.li];if(old==null)return;const dx=old-c.getBoundingClientRect().left;if(Math.abs(dx)>1)c.animate([{transform:`translateX(${dx}px)`},{transform:'none'}],{duration:640,easing:SPRING.soft})});
 };
 renderLoopStrip();
@@ -7078,16 +7113,19 @@ function loopHistory(l){
   return {ring,events,self};
 }
 window.yLoopHistory=loopHistory;
-function openHistory(origin,l=loops[selectedLoop]){
+const rewardOf=l=>parseInt(String(l.reward).replace(/\D/g,''))||100;
+function loopValue(l){const st=loopStats(l);return Math.max(0,st.alive-1)*rewardOf(l)}
+window.yLoopValue=loopValue;
+function openHistory(origin,l=loops[selectedLoop],tab='h'){
   const H=loopHistory(l),n=H.ring.length,S=330,R=138;
   // Le secret de la boucle : ordre d'affichage mélangé, chasseur caché sauf quand c'est toi
   let seed=[...l.id].reduce((a,c)=>a*31+c.charCodeAt(0),7)>>>0;const rnd=()=>(seed=(seed*1664525+1013904223)>>>0)/4294967296;
   const DR=[...H.ring];for(let i=DR.length-1;i>0;i--){const j=Math.floor(rnd()*(i+1));[DR[i],DR[j]]=[DR[j],DR[i]]}
   const EV=H.events.map(e=>({h:e.h===H.self?e.h:null,v:e.v}));
   const page=openPage(origin,`
-    <div class="xTop" data-drag><h2>${esc(l.name)}</h2><p>Le loop à l’instant : ses sorties et son classement</p>
-      <div class="yTabs"><button data-t="h" class="on">Historique</button><button data-t="r">Classement</button></div></div>
-    <div class="xScroll"><div class="xBody" id="yRV" style="display:none"></div><div class="xBody" id="yHV" style="align-items:center">
+    <div class="xTop" data-drag><h2>${esc(l.name)}</h2><p>Le loop à l’instant</p>
+      <div class="yTabs"><button data-t="o">Aperçu</button><button data-t="h">Historique</button><button data-t="r">Classement</button></div></div>
+    <div class="xScroll"><div class="xBody" id="yOV" style="display:none"></div><div class="xBody" id="yRV" style="display:none"></div><div class="xBody" id="yHV" style="align-items:center;display:none">
       <div class="yHist"><svg viewBox="0 0 ${S} ${S}"><circle cx="${S/2}" cy="${S/2}" r="${R}"/></svg>
         ${DR.map((p,i)=>`<div class="yHC${p===H.self?' me':''}${p.status==='target'?' tg':''}" data-i="${i}"><img src="${p.img}" alt=""></div>`).join('')}
         <div class="yHMid"><b id="yHN">${n}</b><small>en jeu</small></div></div>
@@ -7136,22 +7174,44 @@ function openHistory(origin,l=loops[selectedLoop]){
   const ranked=[...H.ring.filter(p=>!isOut(p)).sort((a,b)=>(kills.get(b)||0)-(kills.get(a)||0)||a.name.localeCompare(b.name)),...outOrder.slice().reverse()];
   $('#yRV',page).innerHTML=`<p class="yLead">Les joueurs encore en jeu sont rangés par missions réussies, les autres par ordre de sortie.</p>`+ranked.map((p,i)=>{const me=p===H.self,k=kills.get(p)||0,out=isOut(p);
     return `<div class="xRow${me?' me':''}${out?' yOutRow':''}"><em>#${i+1}</em><img src="${p.img}" alt=""><span>${esc(me?'Toi':p.name)}<small>${out?'sorti'+accord(p,'','e','·e'):'en jeu'}</small></span><b>${k} mission${k>1?'s':''}</b></div>`}).join('');
-  const tabs=$('.yTabs',page);
-  const pill=()=>{const a=$('.on',tabs);tabs.style.setProperty('--px',a.offsetLeft+'px');tabs.style.setProperty('--pw',a.offsetWidth+'px')};
-  requestAnimationFrame(pill);
-  $$('button',tabs).forEach(b=>b.onclick=()=>{$$('button',tabs).forEach(x=>x.classList.toggle('on',x===b));pill();
-    const r=b.dataset.t==='r';$('#yRV',page).style.display=r?'':'none';$('#yHV',page).style.display=r?'none':'';
-    if(r&&!REDUCE())$$('#yRV .xRow',page).slice(0,10).forEach((el,i)=>enter(el,{transform:'translateX(40px)'},{delay:i*40,duration:600,easing:SPRING.soft}))});
+  const st=loopStats(l),rw=rewardOf(l),myK=kills.get(H.self)||0,val=loopValue(l),done=st.out,need=Math.max(1,st.total-1);
+  $('#yOV',page).innerHTML=`
+    <div class="xPanel yVal"><small>VALEUR DU LOOP</small><b data-n="${val}">${formatCredits(val)}</b><span>crédits encore à gagner · ${Math.max(0,st.alive-1)} missions × ${rw}</span></div>
+    <div class="yGrid">
+      <div class="xPanel"><small>TES GAINS ICI</small><b data-n="${myK*rw}">+${formatCredits(myK*rw)}</b><span>${myK} mission${myK>1?'s':''} réussie${myK>1?'s':''}</span></div>
+      <div class="xPanel"><small>${l.spectator?'TON STATUT':'TA PLACE'}</small><b>${l.spectator?'Sorti':'#'+(ranked.indexOf(H.self)+1)}</b><span>${l.spectator?'tu suis en spectateur':'sur '+st.total+' loopers'}</span></div>
+    </div>
+    <div class="xPanel"><div class="yProgHead"><small>AVANCEMENT</small><b>${done} / ${need} missions</b></div><div class="yBar2"><i style="width:${Math.round(done/need*100)}%"></i></div><span class="yNoteL">Le loop se termine quand il ne reste qu’un joueur.</span></div>
+    <div class="xPanel"><div class="yProgHead"><small>JOUEURS</small><b>${st.alive} en jeu · ${st.out} sortis</b></div><div class="yFacesWrap">${DR.map(p=>`<img class="${isOut(p)?'out':''}" src="${p.img}" alt="">`).join('')}</div></div>
+    <div class="xPanel yParams"><div><small>DURÉE</small><b>1 semaine</b></div><div><small>MISSIONS</small><b>Corsées</b></div><div><small>THÈME</small><b>Amitié</b></div></div>
+    <button class="xGhost" id="yOFeed">${ic('chat')} Ouvrir le fil du loop</button>`;
+  $('#yOFeed',page).onclick=e=>openFeed(l,e.currentTarget);
+  const tabs=$('.yTabs',page);let played=false;
+  const pill=()=>{const a=$('.on',tabs);if(!a)return;tabs.style.setProperty('--px',a.offsetLeft+'px');tabs.style.setProperty('--pw',a.offsetWidth+'px')};
+  function show(t,anim=true){
+    $$('button',tabs).forEach(x=>x.classList.toggle('on',x.dataset.t===t));pill();
+    $('#yOV',page).style.display=t==='o'?'':'none';$('#yRV',page).style.display=t==='r'?'':'none';$('#yHV',page).style.display=t==='h'?'':'none';
+    if(t==='h'&&!played){played=true;place(false);setTimeout(play,350)}
+    if(!anim||REDUCE())return;
+    if(t==='r')$$('#yRV .xRow',page).slice(0,10).forEach((el,i)=>enter(el,{transform:'translateX(40px)'},{delay:i*40,duration:600,easing:SPRING.soft}));
+    if(t==='o'){[...$('#yOV',page).children].forEach((el,i)=>enter(el,{transform:'translateY(26px) scale(.96)'},{delay:i*55,duration:640,easing:SPRING.soft}));
+      $$('#yOV b[data-n]',page).forEach(el=>{const n=+el.dataset.n,plus=el.textContent.startsWith('+');countText(el,n,v=>(plus?'+':'')+formatCredits(v),250)});
+      const bar=$('#yOV .yBar2 i',page);if(bar)bar.animate([{width:'0%'},{width:bar.style.width}],{duration:900,delay:300,easing:'cubic-bezier(.2,.8,.2,1)',fill:'backwards'})}
+  }
+  $$('button',tabs).forEach(b=>b.onclick=()=>show(b.dataset.t));
+  requestAnimationFrame(()=>show(tab));
   $('#yHPlay',page).onclick=()=>{speed=1;$('#yHFast',page).textContent='×2';play()};
   $('#yHFast',page).onclick=e=>{speed=speed===1?2:1;e.currentTarget.textContent=speed===1?'×2':'×1'};
-  place(false);setTimeout(play,500);
+  place(false);
   return page;
 }
 (function(){
   const vt=$('#viewToggle');if(!vt)return;
   const row=document.createElement('div');row.className='yToggleRow';vt.parentNode.insertBefore(row,vt);row.appendChild(vt);
   row.insertAdjacentHTML('beforeend',`<button class="yHistBtn" aria-label="Historique et classement du loop">${ic('history')}</button>`);
-  $('.yHistBtn',row).onclick=e=>openHistory(e.currentTarget);
+  $('.yHistBtn',row).onclick=e=>openHistory(e.currentTarget,loops[selectedLoop],'h');
+  window.yOpenLoopSheet=(o,l)=>openHistory(o,l,'o');
+  renderLoopStrip();
 })();
 /* Ce que veut dire « thème » */
 (function(){const t=$$('.sectionTitle',world).find(x=>x.textContent.includes('Explorer par'));if(t)t.insertAdjacentHTML('afterend','<p class="yThemeHint">Chaque loop public porte un thème, choisi par son créateur à la création. Touche un thème pour trouver des loops à rejoindre.</p>')})();
