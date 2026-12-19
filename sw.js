@@ -1,4 +1,4 @@
-const CACHE = 'loops-v105-network-first';
+const CACHE = 'loops-v106-network-first';
 const ASSETS = [
   './',
   './index.html',
