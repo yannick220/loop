@@ -3001,8 +3001,7 @@ h1,h2,h3,.h1,.yH1,.yH2,.xTop h2,.xHeroText h2,.yKicker,.xH,.sectionTitle,.loopSe
 /* ===== 5. Photo qui grandit ===== */
 .yFlyImg{position:fixed;z-index:500;object-fit:cover;pointer-events:none;transform-origin:0 0;box-shadow:0 20px 40px rgba(0,0,0,.35)}
 /* ===== 6. Mouvement unifié : tous les boutons réagissent pareil ===== */
-:where(button){transition:transform .5s var(--m-soft),background-color .2s,opacity .2s}
-:where(button):active{transform:scale(.95);transition:transform .08s}
+:where(button):active{transform:scale(.95)}
 /* ===== 7. Prise en main ===== */
 .yTutoBtn{display:flex;align-items:center;justify-content:center;gap:8px;border:1px solid rgba(255,209,0,.5);background:rgba(255,209,0,.1);color:var(--yellow);border-radius:999px;padding:11px 16px;font-weight:800;font-size:14px}
 .yTuto{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;padding:30px 24px calc(30px + env(safe-area-inset-bottom));background:radial-gradient(circle at 50% 30%,#0f4d7e,#04182a 70%)}
@@ -3033,6 +3032,42 @@ h1,h2,h3,.h1,.yH1,.yH2,.xTop h2,.xHeroText h2,.yKicker,.xH,.sectionTitle,.loopSe
 .yTutoDots i.on{width:26px;background:var(--yellow)}
 .yTutoNext{min-width:220px}
 @media (prefers-reduced-motion:reduce){.yTime.yUrg{animation:none}}
+
+/* ===== Vie au repos : micro-mouvements discrets quand on ne touche à rien ===== */
+/* reflet qui passe sur la photo de la cible */
+.personCard.target .cardPortrait{overflow:hidden}
+.personCard.target .cardPortrait::after{content:"";position:absolute;inset:-20% -60%;pointer-events:none;background:linear-gradient(105deg,transparent 42%,rgba(255,255,255,.38) 50%,transparent 58%);transform:translateX(-70%);animation:ySheen 6.5s cubic-bezier(.4,0,.2,1) 1.2s infinite}
+@keyframes ySheen{0%,62%{transform:translateX(-70%)}86%,100%{transform:translateX(70%)}}
+/* l'étiquette CIBLE respire */
+.personCard.target .statusPill{animation:yBeat 2.8s ease-in-out infinite;transform-origin:50% 50%}
+@keyframes yBeat{0%,70%,100%{transform:scale(1)}78%{transform:scale(1.14)}86%{transform:scale(.97)}93%{transform:scale(1.04)}}
+/* le bouton principal irradie doucement, sa coche rebondit de temps en temps */
+#successButton:not(:disabled){animation:yGlow 3.4s ease-in-out infinite}
+@keyframes yGlow{0%,100%{box-shadow:0 10px 26px rgba(255,209,0,.22),0 0 0 0 rgba(255,209,0,0)}50%{box-shadow:0 12px 34px rgba(255,209,0,.42),0 0 0 6px rgba(255,209,0,.08)}}
+#successButton:not(:disabled) .contextIcon{animation:yHop 5.5s var(--m-bounce,ease) 2s infinite}
+@keyframes yHop{0%,84%,100%{transform:none}88%{transform:translateY(-5px) rotate(-10deg) scale(1.12)}94%{transform:translateY(1px) rotate(4deg)}}
+/* le cartouche sélectionné : un éclat qui parcourt son bord */
+.loopChip.selected{position:relative;overflow:hidden}
+.loopChip.selected::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;background:linear-gradient(110deg,transparent 40%,rgba(255,231,120,.28) 50%,transparent 60%);background-size:260% 100%;animation:yChipSheen 5s ease-in-out 1s infinite}
+@keyframes yChipSheen{0%,55%{background-position:120% 0}85%,100%{background-position:-60% 0}}
+/* la pastille de messages frétille */
+.yFeedDock .yBadge{animation:yWiggle 7s ease-in-out 3s infinite;transform-origin:50% 80%}
+@keyframes yWiggle{0%,90%,100%{transform:none}92%{transform:rotate(-16deg) scale(1.15)}94%{transform:rotate(12deg)}96%{transform:rotate(-6deg)}98%{transform:rotate(3deg)}}
+/* poussières lumineuses qui flottent derrière la boucle */
+.yDust{position:absolute;inset:0;pointer-events:none;z-index:0;overflow:hidden}
+.yDust i{position:absolute;bottom:-10px;width:var(--s);height:var(--s);border-radius:50%;background:rgba(255,231,140,.55);box-shadow:0 0 8px rgba(255,209,0,.5);opacity:0;animation:yRise var(--d) linear var(--dl) infinite}
+@keyframes yRise{0%{transform:translate(0,0);opacity:0}12%{opacity:var(--o)}80%{opacity:var(--o)}100%{transform:translate(var(--dx),-420px);opacity:0}}
+/* l'étoile du profil scintille */
+.hexMedal .ic{animation:yTwinkle 4.2s ease-in-out infinite}
+@keyframes yTwinkle{0%,100%{transform:none;filter:none}50%{transform:rotate(18deg) scale(1.12);filter:drop-shadow(0 0 6px rgba(255,209,0,.8))}}
+/* les avatars d'amis respirent à tour de rôle */
+.yFriendStrip > *:nth-child(3n+1) img{animation:yBreath 5s ease-in-out infinite}
+.yFriendStrip > *:nth-child(3n+2) img{animation:yBreath 5s ease-in-out 1.6s infinite}
+.yFriendStrip > *:nth-child(3n) img{animation:yBreath 5s ease-in-out 3.2s infinite}
+@keyframes yBreath{0%,100%{transform:none}50%{transform:scale(1.05)}}
+@media (prefers-reduced-motion:reduce){
+  .personCard.target .cardPortrait::after,.personCard.target .statusPill,#successButton,#successButton .contextIcon,.loopChip.selected::after,.yFeedDock .yBadge,.yDust,.hexMedal .ic,.yFriendStrip img{animation:none!important}
+  .yDust{display:none}}
 </style>
 </head>
 <body>
@@ -7900,6 +7935,10 @@ function openTuto(){
   show(0);return o;
 }
 window.yTuto=openTuto;
+/* Poussières lumineuses derrière la boucle */
+(function(){const st=document.getElementById('stage');if(!st||RM())return;const d=document.createElement('div');d.className='yDust';d.setAttribute('aria-hidden','true');
+  d.innerHTML=Array.from({length:11},(_,i)=>`<i style="left:${6+Math.random()*88}%;--s:${2+Math.random()*3.5}px;--d:${9+Math.random()*9}s;--dl:${-Math.random()*16}s;--dx:${(Math.random()*60-30).toFixed(0)}px;--o:${(.25+Math.random()*.45).toFixed(2)}"></i>`).join('');
+  st.insertBefore(d,st.firstChild)})();
 // Proposée sur l'écran de bienvenue
 new MutationObserver(recs=>recs.forEach(r=>r.addedNodes.forEach(n=>{if(n.nodeType===1&&n.classList.contains('yWelcome')&&!$('.yTutoBtn',n)){
   const b=$('.yBtns',n);if(b){b.insertAdjacentHTML('afterbegin',`<button class="yTutoBtn">${svg('play')} Comment ça marche ? 30 s</button>`);$('.yTutoBtn',n).onclick=()=>openTuto()}}}))).observe(app,{childList:true});
