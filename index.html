@@ -7250,7 +7250,7 @@ renderLoopStrip=function(){
     const tg=l.spectator?null:targetPerson(l),mt=(tg&&(tg.mission||l.mission)||'').replace(/<[^>]+>/g,'');
     c.classList.add('yMC');c.classList.toggle('ySp',!tg);c.style.setProperty('--th',`url("${l.thumb}")`);
     c.setAttribute('aria-label',tg?`${l.name} : ta cible ${tg.name}, ${mt}`:`${l.name} : spectateur`);
-    c.innerHTML=`<span class="yMCMain">${tg?`<img src="${tg.img}" alt="">`:`<i class="yMCEye">${ic('see')}</i>`}<span class="yMCTxt"><span class="yMCTop"><span>${esc(l.name)}</span></span><span class="yMCWho"><b>${tg?esc(tg.name):(l.quit?'Abandonné':'Éliminé')}</b><i>${formatCredits(window.yLoopValue?window.yLoopValue(l):0)} cr.</i></span><em>${tg?esc(mt):'Tu suis le loop en spectateur'}</em></span></span>`;
+    c.innerHTML=`<span class="yMCMain">${tg?`<img src="${tg.img}" alt="">`:`<i class="yMCEye">${ic('see')}</i>`}<span class="yMCTxt"><span class="yMCTop"><span>${esc(l.name)}</span></span><span class="yMCWho"><b>${tg?esc(tg.name):(l.quit?'Abandonné':'Éliminé')}</b>${tg&&l.reward?`<i>${esc(l.reward.replace(/\s*crédits?/,' cr.'))}</i>`:''}</span><em>${tg?esc(mt):'Tu suis le loop en spectateur'}</em></span></span>`;
     c.onclick=e=>{if(i===selectedLoop){window.yOpenLoopSheet&&window.yOpenLoopSheet(c,l);return}orig&&orig.call(c,e)}});
   if(!REDUCE())kids.forEach(c=>{const old=prev[c.dataset.li];if(old==null)return;const dx=old-c.getBoundingClientRect().left;if(Math.abs(dx)>1)c.animate([{transform:`translateX(${dx}px)`},{transform:'none'}],{duration:640,easing:SPRING.soft})});
 };
@@ -7565,6 +7565,18 @@ function bindAmb(page){
 window.yAmbURL=ambURL;
 
 })();
+</script>
+
+<style id="v23">
+/* Bande floue calée sur le bas de chaque titre */
+.missionScreen::before,.screen[data-screen="moi"]::before,.screen[data-screen="world"]::before{
+  height:calc(var(--tb,64px) + 22px)!important;
+  -webkit-mask-image:linear-gradient(to bottom,#000 0,#000 calc(var(--tb,64px) - 6px),rgba(0,0,0,.45) calc(var(--tb,64px) + 8px),transparent calc(var(--tb,64px) + 22px))!important;
+  mask-image:linear-gradient(to bottom,#000 0,#000 calc(var(--tb,64px) - 6px),rgba(0,0,0,.45) calc(var(--tb,64px) + 8px),transparent calc(var(--tb,64px) + 22px))!important}
+</style>
+<script>
+(function(){function fit(){document.querySelectorAll('.missionScreen,.screen[data-screen="moi"],.screen[data-screen="world"]').forEach(s=>{const h=s.querySelector('h1');if(!h)return;const b=h.getBoundingClientRect().bottom-s.getBoundingClientRect().top+(s.scrollTop>5?0:0);if(b>20&&b<260)s.style.setProperty('--tb',Math.round(b)+'px')})}
+document.readyState==='loading'?document.addEventListener('DOMContentLoaded',fit):fit();addEventListener('load',fit);addEventListener('resize',fit);setTimeout(fit,800);document.fonts&&document.fonts.ready.then(fit)})();
 </script>
 </body>
 </html>
