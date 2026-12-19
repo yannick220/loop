@@ -6240,6 +6240,7 @@ function openPage(origin,html,cls=''){
   page.innerHTML=`<div class="xGrab" data-drag></div>${html}`;
   appEl.append(shade,page);
   page._shade=shade;page._under=sheetUnder()||viewport;sheetStack.push(page);
+  {const d=sheetStack.length;shade.style.zIndex=148+3*d;page.style.zIndex=149+3*d}
   page._H=page.offsetHeight;
   {const u=page._under;if(u&&u!==viewport){const t=u.querySelector('.xTop,.xHero'),zone=t?t.offsetTop+t.offsetHeight+14:110,uT=u.offsetTop,nT=page.offsetTop;
     if(nT<uT+zone){page.style.setProperty('top',Math.max(0,uT-30)+'px','important');page.style.maxHeight='none';page._H=page.offsetHeight}}}
@@ -6525,15 +6526,19 @@ const SOC=(()=>{
 const saveSoc=()=>LS.set(SOC_KEY,Object.assign({},SOC,{chats:{}}));
 const has=(arr,k)=>arr.includes(k);
 const drop=(arr,k)=>{const i=arr.indexOf(k);if(i>=0)arr.splice(i,1)};
+function sharedSeen(p){ // loops partagés où l'on s'est vraiment vus : loop terminé, ou carte retournée ; jamais un loop abandonné avant d'avoir joué
+  return (p.loops||[]).filter(n=>(PAST.some(x=>x.name===n)&&!loops.some(l=>l.name===n))||loops.some(l=>l.name===n&&!l.quitEarly&&l.people.some(q=>keyOf(q)===p.key&&q.status!=='alive')));
+}
 function fstate(p){
   if(has(SOC.blocked,p.key))return 'blocked';
-  if(has(SOC.friends,p.key))return 'friend';
+  if(has(SOC.friends,p.key)||sharedSeen(p).length)return 'friend';
   if(has(SOC.incoming,p.key))return 'incoming';
   if(has(SOC.pending,p.key))return 'pending';
   return (p.loops&&p.loops.length)?'addable':'locked';
 }
-const friendsList=()=>SOC.friends.filter(k=>!has(SOC.blocked,k)).map(k=>PLAYERS.get(k)).filter(Boolean);
-const incomingList=()=>SOC.incoming.filter(k=>!has(SOC.blocked,k)).map(k=>PLAYERS.get(k)).filter(Boolean);
+const friendsList=()=>[...new Set([...SOC.friends,...[...PLAYERS.values()].filter(p=>sharedSeen(p).length).map(p=>p.key)])].filter(k=>!has(SOC.blocked,k)).map(k=>PLAYERS.get(k)).filter(Boolean);
+window.ySoc={fstate:p=>fstate(p),sharedSeen:p=>sharedSeen(p),friendsList:()=>friendsList(),keyOf:p=>keyOf(p),PLAYERS};
+const incomingList=()=>SOC.incoming.filter(k=>!has(SOC.blocked,k)).map(k=>PLAYERS.get(k)).filter(p=>p&&!sharedSeen(p).length);
 function addFriend(p){if(fstate(p)!=='addable')return;SOC.pending.push(p.key);saveSoc();socChanged()}
 function acceptFriend(p){drop(SOC.incoming,p.key);if(!has(SOC.friends,p.key))SOC.friends.push(p.key);SOC.since[p.key]=p.loops[0];saveSoc();socChanged()}
 function refuseFriend(p){drop(SOC.incoming,p.key);saveSoc();socChanged()}
@@ -6781,8 +6786,8 @@ function openCreate(origin,opts={}){
    2. LES AMIS
    ===================================================================== */
 function playerSub(p){
-  const n=(p.loops||[]).length;
-  return n?`${n} loop${n>1?'s':''} ensemble · ${esc(p.loops[0])}`:'Aucun loop ensemble';
+  const L=sharedSeen(p),n=L.length;
+  return n?`${n} loop${n>1?'s':''} ensemble · ${esc(L[0])}`:'Aucun loop ensemble';
 }
 function openProfile(p,origin,ctx){
   const st=fstate(p);
@@ -7397,6 +7402,7 @@ function quitLoop(l){
   const self=l.people.find(p=>p.status==='self'),tg=targetPerson(l);
   if(self){self.status='other';self.mission='A abandonné'}
   if(tg)tg.status='alive';
+  if(!l.people.some(p=>p.status==='mine'))l.quitEarly=true;
   l.spectator=true;l.quit=true;
   feedOf(l).items.push({type:'info',text:'Alex R. a quitté le loop',t:'à l’instant'});
   if(l===loops[selectedLoop]){rebuildCarousel();rotation=targetRotation();layoutCarousel(false);updateContextAction&&updateContextAction()}
@@ -7409,7 +7415,7 @@ function askQuit(origin,l,after){
       <div class="xPanel xSteps" data-in>
         <div><i>1</i>Tu sors du jeu tout de suite et tu suis la suite en spectateur.</div>
         <div><i>2</i>Ton chasseur ne gagne rien : il récupère directement ta cible.</div>
-        <div><i>3</i>Tu gardes les crédits déjà gagnés, mais tu ne peux plus revenir dans ce loop.</div></div>
+        <div><i>3</i>Tu gardes les crédits déjà gagnés, mais tu ne peux plus revenir dans ce loop.</div>${l.people.some(p=>p.status==='mine')?`<div><i>4</i>Tu as déjà joué : tu restes ami avec les joueurs de ce loop, comme si tu avais été éliminé.</div>`:`<div><i>4</i>Tu n’as encore rien joué : tu ne comptes pas comme participant et tu ne deviens ami avec personne de ce loop.</div>`}</div>
       <button class="xCta yQuitGo" data-in>${ic('block')} Abandonner</button>
       <button class="xGhost yQuitNo" data-in>Rester dans le jeu</button>
     </div></div>`);
@@ -7447,7 +7453,7 @@ function openRules(origin,which){
       <div><i>2</i>Quand tu réussis, appuie sur « Mission réussie ». Ta cible confirme, ou conteste.</div>
       <div><i>3</i>Si elle confirme, elle est éliminée et tu récupères sa cible. Pas sa mission : une nouvelle mission est tirée au sort, pour que personne ne puisse s’arranger.</div>
       <div><i>4</i>Quelqu’un te chasse aussi. Méfie-toi de tout le monde.</div>
-      <div><i>5</i>Le loop s’arrête à la fin de la durée choisie, ou avant s’il ne reste qu’un joueur. Celui qui a gagné le plus de crédits dans le loop l’emporte et devient roi du loop, même s’il est déjà sorti.</div><div><i>6</i>Tu peux abandonner un loop à tout moment. Tu sors du jeu sans rapporter de crédits à ton chasseur : il récupère directement ta cible.</div></div>
+      <div><i>5</i>Le loop s’arrête à la fin de la durée choisie, ou avant s’il ne reste qu’un joueur. Celui qui a gagné le plus de crédits dans le loop l’emporte et devient roi du loop, même s’il est déjà sorti.</div><div><i>6</i>Tu peux abandonner un loop à tout moment. Tu sors du jeu sans rapporter de crédits à ton chasseur : il récupère directement ta cible.</div><div><i>7</i>Tu deviens ami avec les joueurs d’un loop dès que leur carte est retournée, et avec tous à la fin du loop. Abandonner avant d’avoir joué ne compte pas.</div></div>
       <p class="yLead" data-in>En cas de désaccord, le créateur du loop tranche. Changer de mission coûte 150 crédits ; ta cible reste la même.</p></div></div>`;
   const fair=`<div class="xTop" data-drag><h2>Charte du fair-play</h2><p>Tu l’acceptes chaque fois que tu confirmes une défaite.</p></div>
     <div class="xScroll"><div class="xBody"><div class="xPanel xSteps" data-in>
