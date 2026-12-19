@@ -2806,7 +2806,7 @@ body,.appShell,.viewport{
 .yHC img{width:100%;height:100%;object-fit:cover;display:block}
 .yHC.me{border-color:var(--yellow)}
 .yHC.tg{border-color:#00a8ff}
-.yHC.hunt{z-index:5;border-color:var(--yellow);box-shadow:0 0 18px rgba(255,209,0,.8)}
+.yHC.hunt{z-index:200!important;border-color:var(--yellow);box-shadow:0 0 18px rgba(255,209,0,.8)}
 .yHC.out{border-color:var(--red)}
 .yHMid{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);text-align:center}
 .yHMid b{display:block;font-size:54px;font-weight:900;color:var(--yellow);line-height:1}
@@ -7301,7 +7301,7 @@ function openHistory(origin,l=loops[selectedLoop],tab='h'){
   let alive=DR.map((_,i)=>i),speed=1,run=0;
   const posOf=(k,m)=>{const a=-Math.PI/2+k/m*2*Math.PI;return [S/2+R*Math.cos(a),S/2+R*Math.sin(a)]};
   function place(anim){
-    alive.forEach((i,k)=>{const [x,y]=posOf(k,alive.length),c=cards[i],to=`translate(${x-17}px,${y-23}px)`;
+    alive.forEach((i,k)=>{const [x,y]=posOf(k,alive.length),c=cards[i],to=`translate(${x-17}px,${y-23}px)`;{const m=alive.length;c.style.zIndex=((k-Math.floor(m/2))%m+m)%m+1}
       if(anim&&!REDUCE()&&c.style.transform){c.animate([{transform:c.style.transform},{transform:to}],{duration:560/speed,easing:SPRING.soft})}
       c.style.transform=to});
   }
