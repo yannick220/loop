@@ -6239,6 +6239,8 @@ function openPage(origin,html,cls=''){
   appEl.append(shade,page);
   page._shade=shade;page._under=sheetUnder()||viewport;sheetStack.push(page);
   page._H=page.offsetHeight;
+  {const u=page._under;if(u&&u!==viewport){const t=u.querySelector('.xTop,.xHero'),zone=t?t.offsetTop+t.offsetHeight+14:110,uT=u.offsetTop,nT=page.offsetTop;
+    if(nT<uT+zone){page.style.setProperty('top',Math.max(0,uT-30)+'px','important');page.style.maxHeight='none';page._H=page.offsetHeight}}}
   if(page._under===viewport)viewport.style.transformOrigin='50% 0';else page._under.style.transformOrigin='50% 0';
   if(REDUCE()){sheetSet(page,0)}
   else{
@@ -7577,6 +7579,18 @@ window.yAmbURL=ambURL;
 <script>
 (function(){function fit(){document.querySelectorAll('.missionScreen,.screen[data-screen="moi"],.screen[data-screen="world"]').forEach(s=>{const h=s.querySelector('h1');if(!h)return;const b=h.getBoundingClientRect().bottom-s.getBoundingClientRect().top+(s.scrollTop>5?0:0);if(b>20&&b<260)s.style.setProperty('--tb',Math.round(b)+'px')})}
 document.readyState==='loading'?document.addEventListener('DOMContentLoaded',fit):fit();addEventListener('load',fit);addEventListener('resize',fit);setTimeout(fit,800);document.fonts&&document.fonts.ready.then(fit)})();
+</script>
+
+<script>
+(function(){
+  function fit(st){const it=st.children[0];if(!it||!st.clientWidth)return;const w=it.offsetWidth,sr=st.getBoundingClientRect(),pl=it.getBoundingClientRect().left-sr.left+st.scrollLeft,W=Math.min(sr.right,innerWidth)-sr.left;
+    let best=null;for(let g=12;g>=5;g-=.5){const p=w+g,k=Math.floor((W-pl)/p),vis=(W-pl-k*p)/w;if(vis>=.38&&vis<=.6){best=g;break}}
+    if(best==null)best=6;st.style.setProperty('gap',best+'px','important')}
+  function all(){document.querySelectorAll('.yFriendStrip').forEach(fit)}
+  const mo=new MutationObserver(()=>requestAnimationFrame(all));
+  function go(){all();document.querySelectorAll('.yFriendStrip').forEach(st=>mo.observe(st,{childList:true}))}
+  document.readyState==='loading'?document.addEventListener('DOMContentLoaded',go):go();addEventListener('load',go);addEventListener('resize',all);setTimeout(go,1000);
+})();
 </script>
 </body>
 </html>
